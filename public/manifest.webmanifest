@@ -39,6 +39,22 @@
   "name": "RakshaVaani \u2014 Pause before you pay",
   "orientation": "portrait",
   "scope": "/",
+  "screenshots": [
+    {
+      "src": "/screenshots/home-narrow.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Check a suspicious message before you pay"
+    },
+    {
+      "src": "/screenshots/dashboard-wide.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Your protection at a glance \u2014 counts only, no message text"
+    }
+  ],
   "share_target": {
     "action": "/check",
     "enctype": "application/x-www-form-urlencoded",

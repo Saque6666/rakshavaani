@@ -101,7 +101,7 @@ test('UI: auth-ready, no fake accounts, verdict wording, no banned claims', asyn
   assert.match(html, /risk patterns detected/i);
   assert.match(html, /risk patterns not detected/i);
   assert.doesNotMatch(html, /scam-proof/i);
-  assert.doesNotMatch(html, /\bsafe\b/i);
+  assert.doesNotMatch(html, /\bsafe\b(?!-area)/i); // CSS env(safe-area-*) is not a claim
   assert.doesNotMatch(html, /shield/i);
   assert.doesNotMatch(html, /\/api\/codeword\/check/);
 });

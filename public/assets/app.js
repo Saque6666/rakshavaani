@@ -142,6 +142,7 @@ function recordVisit(result) {
     if (result.verdict === 'risk_patterns_detected') v.detected++; else v.notDetected++;
     v.lastScore = result.score;
     sessionStorage.setItem('rakshavaani.visit', JSON.stringify(v));
+    try { localStorage.setItem('rakshavaani.hasChecked', '1'); } catch { /* ignore */ }
     addNotification(result.verdict === 'risk_patterns_detected'
       ? 'Risk patterns detected' : 'Risk patterns not detected',
       `Score ${result.score}/100 (${result.level}). Pause before you pay and check with family first.`, '/result');
@@ -197,55 +198,185 @@ Object.assign(window.RV, { toast, confirmAction, loadProfile, saveProfile, initi
   applyTheme, setTheme, loadPrefs, savePrefs, exportLocalData, deleteLocalData });
 
 // ---------- install prompt (beforeinstallprompt + iOS guidance) ----------
+// Decision rules live in install-logic.js (unit-tested): engagement first,
+// 14-day dismissal cooldown, never when installed / on /install / twice a
+// session. The popup is non-modal and never steals focus.
+const IL = window.RVInstallLogic || {};
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches
   || window.navigator.standalone === true;
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
-  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const platform = IL.detectPlatform
+  ? IL.detectPlatform(navigator.userAgent,
+    { platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints })
+  : { isIOS: false, isIOSSafari: false };
+const isIOS = () => platform.isIOS;
+const DISMISS_KEY = 'rakshavaani.installDismissedAt';
+const LEGACY_DISMISS_KEY = 'rakshavaani.installDismissed';
 let deferredInstall = null;
+const pageLoadedAt = Date.now();
+
+function dismissedAt() {
+  try {
+    const at = Number(localStorage.getItem(DISMISS_KEY));
+    if (Number.isFinite(at) && at > 0) return at;
+    // Migrate the pre-4.1 permanent dismissal: respect it, but start its
+    // cooldown now instead of silencing the popup forever.
+    if (localStorage.getItem(LEGACY_DISMISS_KEY) === '1') {
+      const now = Date.now();
+      localStorage.setItem(DISMISS_KEY, String(now));
+      localStorage.removeItem(LEGACY_DISMISS_KEY);
+      return now;
+    }
+  } catch { /* storage unavailable: treat as never dismissed */ }
+  return null;
+}
+function rememberDismissal() {
+  try {
+    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    localStorage.removeItem(LEGACY_DISMISS_KEY);
+  } catch { /* ignore */ }
+}
+function clearDismissal() {
+  try {
+    localStorage.removeItem(DISMISS_KEY);
+    localStorage.removeItem(LEGACY_DISMISS_KEY);
+  } catch { /* ignore */ }
+}
+// Engagement signals, all on-device: page views + "has checked" persist,
+// dwell is measured from this page load.
+function bumpPageViews() {
+  try {
+    const n = (Number(localStorage.getItem('rakshavaani.pageViews')) || 0) + 1;
+    localStorage.setItem('rakshavaani.pageViews', String(n));
+    return n;
+  } catch { return 1; }
+}
+const pageViews = bumpPageViews();
+function engagement() {
+  let hasChecked = false;
+  try {
+    hasChecked = localStorage.getItem('rakshavaani.hasChecked') === '1'
+      || loadVisit().total > 0;
+  } catch { /* defaults */ }
+  return IL.isEngaged
+    ? IL.isEngaged({ hasChecked, pageViews, dwellMs: Date.now() - pageLoadedAt })
+    : hasChecked;
+}
+
 function refreshInstallCard() {
   const card = $('installCard');
   const state = $('installHelpState');
   if (isStandalone()) {
     if (card) card.hidden = true;
     if (state) state.textContent = 'RakshaVaani is installed on this device and running as an app.';
+    hideInstallPrompt();
     return;
   }
   if (!card) return;
-  const dismissed = (() => {
-    try { return localStorage.getItem('rakshavaani.installDismissed') === '1'; } catch { return false; }
-  })();
+  const dismissed = IL.isDismissalActive
+    ? IL.isDismissalActive(dismissedAt()) : false;
   // The dedicated /install page always shows the card; teasers elsewhere
-  // respect an earlier dismissal unless a real install prompt is ready.
+  // respect the dismissal cooldown unless a real install prompt is ready.
   card.hidden = document.body.dataset.route !== '/install' && dismissed && !deferredInstall;
   if ($('installBtn')) $('installBtn').hidden = !deferredInstall;
   if ($('iosInstall')) $('iosInstall').hidden = !isIOS();
   if ($('genericInstall')) $('genericInstall').hidden = Boolean(deferredInstall) || isIOS();
 }
+
+function hideInstallPrompt() {
+  if ($('installPrompt')) $('installPrompt').hidden = true;
+}
+function maybeShowInstallPrompt() {
+  const el = $('installPrompt');
+  if (!el || !el.hidden || !IL.installDecision) return;
+  let shownThisSession = false;
+  try { shownThisSession = sessionStorage.getItem('rakshavaani.installPromptShown') === '1'; }
+  catch { /* ignore */ }
+  const decision = IL.installDecision({
+    standalone: isStandalone(),
+    route: document.body.dataset.route || location.pathname,
+    dismissedAt: dismissedAt(),
+    hasPrompt: Boolean(deferredInstall),
+    isIOS: platform.isIOS,
+    isIOSSafari: platform.isIOSSafari,
+    engaged: engagement(),
+    shownThisSession,
+    dialogOpen: Boolean(document.querySelector('dialog[open]')),
+  });
+  if (!decision.show) return;
+  if ($('installPromptBtn')) $('installPromptBtn').hidden = decision.mode !== 'prompt';
+  if ($('installPromptIos')) $('installPromptIos').hidden = decision.mode !== 'ios';
+  if ($('installPromptIosOther')) $('installPromptIosOther').hidden = decision.mode !== 'ios-other';
+  el.hidden = false;
+  try { sessionStorage.setItem('rakshavaani.installPromptShown', '1'); } catch { /* ignore */ }
+}
+function dismissInstallPrompt() {
+  rememberDismissal();
+  hideInstallPrompt();
+  refreshInstallCard();
+}
+
+async function runInstallPrompt(statusEl) {
+  if (!deferredInstall) return;
+  const promptEvent = deferredInstall;
+  deferredInstall = null; // a beforeinstallprompt event can be used once
+  promptEvent.prompt();
+  const choice = await promptEvent.userChoice.catch(() => null);
+  if (choice && choice.outcome === 'accepted') {
+    clearDismissal();
+    hideInstallPrompt();
+    if (statusEl) statusEl.textContent = 'Installing — look for RakshaVaani on your home screen.';
+    if ($('installPromptStatus')) $('installPromptStatus').textContent =
+      'Installing — look for RakshaVaani on your home screen.';
+  } else {
+    // Saying no to the browser prompt counts as a dismissal: cool down.
+    rememberDismissal();
+    hideInstallPrompt();
+    if (statusEl) statusEl.textContent =
+      'Install cancelled. You can install any time from the Install page.';
+  }
+  refreshInstallCard();
+}
+
 window.addEventListener('beforeinstallprompt', (ev) => {
   ev.preventDefault(); // show our own plain-language prompt instead
   deferredInstall = ev;
   refreshInstallCard();
+  maybeShowInstallPrompt();
 });
-if ($('installBtn')) $('installBtn').onclick = async () => {
-  if (!deferredInstall) return;
-  deferredInstall.prompt();
-  const choice = await deferredInstall.userChoice.catch(() => null);
-  if ($('installStatus')) $('installStatus').textContent = choice && choice.outcome === 'accepted'
-    ? 'Installing — look for RakshaVaani on your home screen.'
-    : 'Install cancelled. You can install any time from the Install page.';
-  deferredInstall = null;
-  refreshInstallCard();
-};
+if ($('installBtn')) $('installBtn').onclick = () => runInstallPrompt($('installStatus'));
+if ($('installPromptBtn')) $('installPromptBtn').onclick =
+  () => runInstallPrompt($('installPromptStatus'));
 if ($('installDismiss')) $('installDismiss').onclick = () => {
-  try { localStorage.setItem('rakshavaani.installDismissed', '1'); } catch { /* ignore */ }
+  rememberDismissal();
   if ($('installCard')) $('installCard').hidden = true;
+  hideInstallPrompt();
 };
+if ($('installPromptDismiss')) $('installPromptDismiss').onclick = dismissInstallPrompt;
+if ($('installPromptClose')) $('installPromptClose').onclick = dismissInstallPrompt;
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && $('installPrompt') && !$('installPrompt').hidden
+      && $('installPrompt').contains(document.activeElement)) {
+    dismissInstallPrompt();
+  }
+});
 window.addEventListener('appinstalled', () => {
   deferredInstall = null;
+  clearDismissal();
+  hideInstallPrompt();
   if ($('installStatus')) $('installStatus').textContent = 'Installed. RakshaVaani is now on your home screen.';
+  if (typeof toast === 'function') toast('Installed — RakshaVaani is on your home screen.');
   refreshInstallCard();
 });
 refreshInstallCard();
+// Engagement can arrive after load (dwell time, onboarding closing):
+// re-check on a timer and when the tab becomes visible again, but the
+// decision logic still refuses first-load / cooldown / repeat shows.
+setTimeout(maybeShowInstallPrompt, (IL.DWELL_MS || 20000) + 500);
+setTimeout(maybeShowInstallPrompt,
+  document.body.dataset.route === '/result' ? 12000 : 4000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') maybeShowInstallPrompt();
+});
 
 // ---------- service worker: offline shell + update prompt ----------
 // The worker precaches only page shells/assets; /api/* is network-only
@@ -260,6 +391,9 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      // Force an update check each visit (304 when unchanged) so a new
+      // shell is offered promptly instead of on the browser's schedule.
+      reg.update().catch(() => {});
       const offerUpdate = (worker) => {
         if (!worker || !$('updateBanner')) return;
         $('updateBanner').hidden = false;
@@ -365,13 +499,21 @@ function wireMenu(btnId, panelId) {
 }
 wireMenu('bellBtn', 'bellPanel');
 wireMenu('avatarBtn', 'avatarPanel');
-document.addEventListener('click', () => {
-  document.querySelectorAll('.menu-panel').forEach((p) => { p.hidden = true; });
-});
+function closeMenus(returnFocus = false) {
+  let wasOpen = null;
+  document.querySelectorAll('.menu-panel').forEach((panel) => {
+    if (!panel.hidden) wasOpen = panel;
+    panel.hidden = true;
+  });
+  document.querySelectorAll('[aria-haspopup="true"]').forEach((b) => {
+    b.setAttribute('aria-expanded', 'false');
+    if (returnFocus && wasOpen && b.parentElement
+        && b.parentElement.contains(wasOpen)) b.focus();
+  });
+}
+document.addEventListener('click', () => closeMenus());
 document.addEventListener('keydown', (ev) => {
-  if (ev.key !== 'Escape') return;
-  document.querySelectorAll('.menu-panel').forEach((p) => { p.hidden = true; });
-  document.querySelectorAll('[aria-haspopup="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  if (ev.key === 'Escape') closeMenus(true);
 });
 
 // Toasts.

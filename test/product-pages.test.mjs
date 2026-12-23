@@ -55,7 +55,7 @@ test('brand shell: logo, bell, avatar menu, footer, copyright on every page', as
     for (const href of ['/privacy', '/terms', '/contact', '/about', '/profile', '/notifications']) {
       assert.ok(html.includes(`href="${href}"`), `${route} footer/sidebar ${href}`);
     }
-    assert.match(html, /v4\.0\.0/, route);
+    assert.match(html, /v4\.1\.0/, route);
   }
   const [, icon] = await get('/icon.svg');
   assert.match(icon, /<svg/);
@@ -90,5 +90,5 @@ test('no fake social proof or accounts anywhere in product pages', async () => {
     assert.doesNotMatch(html, /create (an )?account|sign up now/i, route);
   }
   const health = await (await fetch(base + '/api/health')).json();
-  assert.equal(health.version, '4.0.0');
+  assert.equal(health.version, '4.1.0');
 });

@@ -33,7 +33,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { timingSafeEqual, randomUUID } from 'node:crypto';
+import { timingSafeEqual, randomUUID, createHash } from 'node:crypto';
 import { analyzeTranscript, SAMPLES } from './detector.mjs';
 import { actionPlan, REPORT } from './guidance.mjs';
 import { HistoryLog } from './history.mjs';
@@ -45,7 +45,7 @@ const publicDir = join(here, '..', 'public');
 const STATIC_FILES = {
   '/icon.svg': { file: 'icon.svg', type: 'image/svg+xml', cache: 'public, max-age=86400' },
   '/favicon.ico': { file: 'icon.svg', type: 'image/svg+xml', cache: 'public, max-age=86400' },
-  '/manifest.webmanifest': { file: 'manifest.webmanifest', type: 'application/manifest+json; charset=utf-8', cache: 'public, max-age=86400' },
+  '/manifest.webmanifest': { file: 'manifest.webmanifest', type: 'application/manifest+json; charset=utf-8', cache: 'public, max-age=3600' },
   '/robots.txt': { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=86400' },
   // PWA shell: service worker must never be stale-cached by HTTP caches.
   '/sw.js': { file: 'sw.js', type: 'text/javascript; charset=utf-8', cache: 'no-cache', headers: { 'service-worker-allowed': '/' } },
@@ -53,20 +53,24 @@ const STATIC_FILES = {
   '/icons/icon-512.png': { file: 'icons/icon-512.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
   '/icons/icon-maskable-512.png': { file: 'icons/icon-maskable-512.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
   '/icons/apple-touch-icon.png': { file: 'icons/apple-touch-icon.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
+  // Manifest screenshots (install dialog only; not precached by the SW).
+  '/screenshots/home-narrow.png': { file: 'screenshots/home-narrow.png', type: 'image/png', cache: 'public, max-age=604800' },
+  '/screenshots/dashboard-wide.png': { file: 'screenshots/dashboard-wide.png', type: 'image/png', cache: 'public, max-age=604800' },
   // Shared shell assets + per-page scripts (allowlisted by exact path).
-  '/assets/app.css': { file: 'assets/app.css', type: 'text/css; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/app.js': { file: 'assets/app.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/check.js': { file: 'assets/check.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/result.js': { file: 'assets/result.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/dashboard.js': { file: 'assets/dashboard.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/history.js': { file: 'assets/history.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/family.js': { file: 'assets/family.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/help.js': { file: 'assets/help.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/settings.js': { file: 'assets/settings.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/offline.js': { file: 'assets/offline.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/profile.js': { file: 'assets/profile.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/notifications.js': { file: 'assets/notifications.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
-  '/assets/contact.js': { file: 'assets/contact.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/app.css': { file: 'assets/app.css', type: 'text/css; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/app.js': { file: 'assets/app.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/install-logic.js': { file: 'assets/install-logic.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/check.js': { file: 'assets/check.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/result.js': { file: 'assets/result.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/dashboard.js': { file: 'assets/dashboard.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/history.js': { file: 'assets/history.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/family.js': { file: 'assets/family.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/help.js': { file: 'assets/help.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/settings.js': { file: 'assets/settings.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/offline.js': { file: 'assets/offline.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/profile.js': { file: 'assets/profile.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/notifications.js': { file: 'assets/notifications.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/contact.js': { file: 'assets/contact.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
 };
 // Multi-page routes: one view file per module, rendered into the shared
 // layout with the matching nav item marked aria-current="page".
@@ -133,7 +137,7 @@ const KNOWN_ROUTES = {
   '/api/family-alert/simulate': ['POST'], '/api/codeword/check': ['POST'],
   '/api/guidance': ['GET'], '/api/history': ['GET', 'DELETE'],
 };
-export const VERSION = '4.0.0';
+export const VERSION = '4.1.0';
 export const PORT = Number(process.env.PORT || 4174);
 export const HOST = process.env.HOST || '127.0.0.1'; // localhost by default
 export const history = new HistoryLog(
@@ -221,11 +225,23 @@ async function renderPage(route, page) {
     // Mark every nav link for this module active (top nav, sidebar, bottom nav).
     .replaceAll(`data-nav="${page.nav}"`, `data-nav="${page.nav}" aria-current="page"`);
 }
+const etagOf = (body) => '"' + createHash('sha256').update(body).digest('hex').slice(0, 32) + '"';
+const etagMatches = (req, etag) => {
+  const header = req.headers['if-none-match'];
+  return Boolean(header) && header.split(',').map((t) => t.trim().replace(/^W\//, ''))
+    .some((t) => t === etag || t === '*');
+};
 async function sendPage(req, res, route, page, status = 200) {
   const body = Buffer.from(await renderPage(route, page));
+  const etag = etagOf(body);
+  if (status === 200 && etagMatches(req, etag)) {
+    res.writeHead(304, { etag, 'cache-control': 'no-cache', ...SECURITY_HEADERS });
+    res.end();
+    return;
+  }
   res.writeHead(status, {
     'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache',
-    'content-length': body.length, ...SECURITY_HEADERS,
+    etag, 'content-length': body.length, ...SECURITY_HEADERS,
   });
   res.end(req.method === 'HEAD' ? undefined : body);
 }
@@ -264,11 +280,19 @@ export function createAppServer({
       } else if ((req.method === 'GET' || req.method === 'HEAD') && STATIC_FILES[path]) {
         const asset = STATIC_FILES[path];
         const body = await readFile(join(publicDir, asset.file));
-        res.writeHead(200, {
-          'content-type': asset.type, 'cache-control': asset.cache,
-          'content-length': body.length, ...SECURITY_HEADERS, ...(asset.headers || {}),
-        });
-        res.end(req.method === 'HEAD' ? undefined : body);
+        const etag = etagOf(body);
+        if (etagMatches(req, etag)) {
+          res.writeHead(304, {
+            etag, 'cache-control': asset.cache, ...SECURITY_HEADERS, ...(asset.headers || {}),
+          });
+          res.end();
+        } else {
+          res.writeHead(200, {
+            'content-type': asset.type, 'cache-control': asset.cache, etag,
+            'content-length': body.length, ...SECURITY_HEADERS, ...(asset.headers || {}),
+          });
+          res.end(req.method === 'HEAD' ? undefined : body);
+        }
       } else if (req.method === 'GET' && path === '/api/health') {
         json(res, 200, { ok: true, service: 'rakshavaani', version: VERSION });
       } else if (req.method === 'GET' && path === '/api/session') {

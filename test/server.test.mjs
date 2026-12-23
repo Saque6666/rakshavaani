@@ -27,7 +27,7 @@ test('GET / serves the UI; GET /api/health and /api/samples work', async () => {
   assert.match(await home.text(), /RakshaVaani/);
 
   const health = await (await fetch(base + '/api/health')).json();
-  assert.deepEqual(health, { ok: true, service: 'rakshavaani', version: '4.0.0' });
+  assert.deepEqual(health, { ok: true, service: 'rakshavaani', version: '4.1.0' });
 
   const { samples } = await (await fetch(base + '/api/samples')).json();
   assert.ok(samples.length >= 7);

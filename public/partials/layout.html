@@ -101,7 +101,7 @@
   </aside>
 
   <div class="wrap">
-  <main id="main">
+  <main id="main" tabindex="-1">
     <div id="updateBanner" role="status" hidden>
       <strong>A newer version of RakshaVaani is ready.</strong>
       <span>Refresh to update — your code word and settings stay on this device.</span>
@@ -192,6 +192,29 @@
 </dialog>
 
 <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+<section id="installPrompt" class="install-prompt" role="dialog" aria-modal="false"
+  aria-labelledby="installPromptTitle" aria-describedby="installPromptText" hidden>
+  <img class="install-prompt-mark" src="/icon.svg" alt="" width="48" height="48">
+  <div class="install-prompt-body">
+    <h2 id="installPromptTitle">Install RakshaVaani</h2>
+    <p id="installPromptText">One tap from your home screen when a suspicious message
+      arrives — share it straight to RakshaVaani for checking. No account, no app-store download.</p>
+    <p id="installPromptIos" hidden>On iPhone or iPad: tap the <strong>Share</strong> button
+      in Safari, then <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</p>
+    <p id="installPromptIosOther" hidden>To install on iPhone or iPad, open this page in
+      <strong>Safari</strong>, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+    <div class="install-prompt-actions">
+      <button id="installPromptBtn" type="button" class="btn-primary" hidden>Install app</button>
+      <a class="btnlink" href="/install">Install options</a>
+      <button id="installPromptDismiss" type="button">Not now</button>
+    </div>
+    <p class="muted install-prompt-status" id="installPromptStatus" role="status" aria-live="polite"></p>
+  </div>
+  <button id="installPromptClose" class="install-prompt-close" type="button"
+    aria-label="Dismiss install suggestion">×</button>
+</section>
+<script src="/assets/install-logic.js" defer></script>
 <script src="/assets/app.js" defer></script>
 {{PAGE_SCRIPT}}
 </body>

@@ -44,6 +44,28 @@ RAKSHAVAANI_TOKEN=<long-random-token> HOST=0.0.0.0 npm start
 # clients then send:  Authorization: Bearer <token>
 ```
 
+## Cross-device + install popup (4.1.0)
+
+- **Verified at 360/390px (phone), 768/820px (tablet), 1280/1440px
+  (desktop)** in headless Chromium — 10 pages × 6 widths, no horizontal
+  overflow, navigation present at every width. The audit found and fixed
+  a tablet navigation gap (721–899px had no nav), a two-row 360px header,
+  a 16px-wide avatar tap target, a stray "0" notification badge, and a
+  service-worker precache that could bake in stale assets. Full table,
+  method and honest gaps: [`docs/DEVICE-VERIFICATION.md`](docs/DEVICE-VERIFICATION.md).
+- **Install popup**: `beforeinstallprompt` is captured and offered in a
+  plain-language popup **only after engagement** (a completed check,
+  repeat visits, or 20s dwell — never on first load), once per session,
+  with a **14-day dismissal cooldown** remembered on-device. iPhone/iPad
+  Safari gets Share → Add to Home Screen instructions (other iOS browsers
+  are pointed to Safari); the popup never shows when already installed
+  (`display-mode: standalone`) or on the `/install` page. Decision logic
+  is pure and unit-tested (`public/assets/install-logic.js`,
+  `test/install-prompt.test.mjs`). Manifest now carries narrow/wide
+  screenshots for the install dialog.
+- **Caching**: ETag/304 revalidation for pages and assets; `sw.js`
+  stays `no-cache`, API stays `no-store` and network-only in the worker.
+
 ## Brand & product shell (4.0.0)
 
 - **Logo:** protective outline + cream pause bars (“pause before you pay”) +
@@ -319,7 +341,7 @@ world — no app-store download, no account, no external CDN assets:
   by the service worker. Old shell caches are deleted on activation, and
   the UI offers a refresh when a new version is ready.
 - **Install prompt**: `beforeinstallprompt` is captured into a
-  plain-language install card (dismissible, remembered on-device),
+  plain-language install card + engagement-gated popup (see 4.1.0 above),
   `appinstalled`/standalone state is detected, and iPhone/iPad users get
   Share → Add to Home Screen instructions.
 - **App shell navigation**: separate pages per module (see route map

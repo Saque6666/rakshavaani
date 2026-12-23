@@ -7,7 +7,7 @@
      is the empty shell for that route — results live in sessionStorage,
      never in this cache, and share-target query strings are never cached. */
 'use strict';
-const VERSION = '4.0.0';
+const VERSION = '4.1.0';
 const CACHE = `rakshavaani-shell-v${VERSION}`;
 const PAGES = [
   '/', '/dashboard', '/check', '/result', '/history', '/family',
@@ -17,7 +17,8 @@ const PAGES = [
 const SHELL = [
   ...PAGES,
   '/manifest.webmanifest', '/icon.svg',
-  '/assets/app.css', '/assets/app.js', '/assets/check.js', '/assets/result.js',
+  '/assets/app.css', '/assets/app.js', '/assets/install-logic.js',
+  '/assets/check.js', '/assets/result.js',
   '/assets/dashboard.js', '/assets/history.js', '/assets/family.js',
   '/assets/help.js', '/assets/settings.js', '/assets/offline.js',
   '/assets/profile.js', '/assets/notifications.js', '/assets/contact.js',
@@ -28,7 +29,10 @@ const SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      // cache:'reload' bypasses the HTTP cache: a new shell version must
+      // never precache stale assets an older deploy left in HTTP cache.
+      .then((cache) => cache.addAll(
+        SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -83,7 +87,7 @@ self.addEventListener('fetch', (event) => {
   if (SHELL.includes(url.pathname)) {
     event.respondWith(
       caches.match(url.pathname).then((cached) => {
-        const refresh = fetch(request).then((res) => {
+        const refresh = fetch(request, { cache: 'no-cache' }).then((res) => {
           if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put(url.pathname, copy));
