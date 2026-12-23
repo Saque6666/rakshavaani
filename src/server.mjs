@@ -229,3 +229,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       : 'Auth: no token set (localhost only). Set RAKSHAVAANI_TOKEN before exposing beyond this machine.');
   });
 }
+export default server;
+
