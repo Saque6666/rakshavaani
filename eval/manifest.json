@@ -1,0 +1,57 @@
+{
+  "dataset": "rakshavaani-eval",
+  "version": "v1",
+  "frozen": true,
+  "generated_by": "eval/generate.mjs (deterministic, no RNG, no real personal data)",
+  "sha256": "e1247e27f6ce93ba631ed76967dc82ba61d82b987a486dfb2e3bad103012e56b",
+  "total": 400,
+  "by_label": {
+    "benign": 200,
+    "scam": 200
+  },
+  "by_language": {
+    "en": 80,
+    "hi": 80,
+    "hinglish": 80,
+    "ta": 80,
+    "tanglish": 80
+  },
+  "scam_by_script": {
+    "bank_kyc_otp": 50,
+    "digital_arrest": 50,
+    "upi_qr_pressure": 50,
+    "voice_clone_family": 50
+  },
+  "scam_by_variant": {
+    "asr_garbled": 40,
+    "canonical": 40,
+    "canonical_alt": 40,
+    "indirect": 40,
+    "paraphrase": 40
+  },
+  "benign_by_category": {
+    "commerce_upi": 20,
+    "delivery_courier": 20,
+    "govt_public_info": 20,
+    "healthcare": 20,
+    "legit_bank_alert": 20,
+    "real_family_emergency": 20,
+    "school_college": 20,
+    "travel_transport": 20,
+    "utility_telecom": 20,
+    "workplace": 20
+  },
+  "fields": [
+    "id",
+    "label",
+    "script",
+    "category",
+    "language",
+    "variant",
+    "template_id",
+    "slot",
+    "text",
+    "synthetic"
+  ],
+  "note": "Template-generated synthetic data. Pairs sharing a template_id differ only by slot (amount/minutes/filler), so effective template diversity is 100 scam + 100 benign families. Frozen: do not edit to improve scores; create a new version instead."
+}

@@ -1,0 +1,242 @@
+# RakshaVaani — Forward it. Check it. Pause before you pay.
+
+**WhatsApp-forward / voice-note / share-to-check pre-payment circuit-breaker**
+for code-mixed Indian languages: **English, Tamil (Tanglish + script), Hindi
+(Hinglish + Devanagari)**.
+
+A senior parent gets a suspicious WhatsApp forward, voice note, or message
+asking for money/OTP. Before paying, they **forward or share it to
+RakshaVaani** (or paste it / describe the call), get a verdict —
+**“risk patterns detected”** or **“risk patterns not detected”** — with the
+exact evidence highlighted, a **pause-before-you-pay** circuit-breaker, an
+optional **family alert** to an adult-child protector, a **family code-word**
+check for voice-clone “relative in trouble” messages, and an ordered
+**freeze → 1930 → cybercrime.gov.in** recovery plan if money already left.
+
+What this is **not**: it does not intercept or listen to calls, does not read
+WhatsApp chats (they are end-to-end encrypted; the user forwards voluntarily),
+and never promises that a message is genuine. “Risk patterns not detected”
+means exactly that — pause before you pay and check with family first.
+**If they say “don’t tell anyone” — that secrecy is the tell.**
+
+Zero dependencies. Node ≥ 18.
+
+> Lineage: improved from the Innerve 11.0 prep prototype. Wedge and P0 fixes
+> per `~/workspace/empire/VALIDATION-REPORT.md` §1, §3, §5. Note the Innerve
+> rule — the finale requires a fresh build in the 24h window; treat this as
+> the product/learning base, not a finale submission.
+
+## Run
+
+```bash
+cd ~/workspace/empire/rakshavaani
+npm start          # http://127.0.0.1:4174  (localhost by default)
+npm test           # node:test suite
+npm run demo       # CLI: simulated forwards → verdict → mock protector alert
+```
+
+No `npm install` needed — there are no dependencies.
+
+Exposing beyond this machine requires a token (the server refuses otherwise):
+
+```bash
+RAKSHAVAANI_TOKEN=<long-random-token> HOST=0.0.0.0 npm start
+# clients then send:  Authorization: Bearer <token>
+```
+
+## Demo (≈2 minutes)
+
+1. `npm start`, open http://127.0.0.1:4174. Click **Voice note described:
+   Tanglish bank/KYC/OTP** → “Risk patterns detected”, 100/100, evidence
+   highlighted (impersonation, threat, urgency, KYC, OTP request).
+2. Click **Genuine-style bank OTP alert** → **“Risk patterns not detected”**,
+   0/100. Same word “OTP”, opposite verdict — and the copy still says pause
+   before you pay, because not-detected is not a guarantee.
+3. Click **WhatsApp forward: investment/task bait**, tick protector-alert
+   consent, press **Simulate WhatsApp forward → verdict → alert protector** →
+   flow steps + a mock protector alert (verdict and patterns only, never the
+   message text) with “I called them / Payment paused / False alarm” actions.
+4. **Described call: digital arrest** → secrecy tell banner: “don’t tell
+   anyone” means tell family first. Then **Tanglish family emergency**: set a
+   code word (stored only as a salted hash on this device), answer
+   `marandhuten` → mismatch, checked on-device.
+5. Tick **Money already sent** → plan re-orders freeze-first: bank freeze,
+   **1930** (golden hour), cybercrime.gov.in, preserve evidence.
+6. History stays empty until you tick **Save check metadata** — off by
+   default, metadata only, expires in 30 days.
+
+## WhatsApp-forward checker + family alert loop (mock, by design)
+
+`src/forward-check.mjs` simulates the product flow end-to-end so UX, verdict
+wording and the protector alert can be tested before a real WhatsApp BSP
+integration exists:
+
+```
+protected person forwards message / voice note (voluntarily)
+  → verdict: risk patterns detected / not detected (+ evidence)
+  → circuit-breaker: pause before you pay, check with family first
+  → family alert loop: protector alerted (consent required; verdict +
+    pattern categories + time only — never message text, OTP or numbers)
+  → protector calls them → "I called them" / "Payment paused" / "False alarm"
+  → if money/OTP already went: freeze → 1930 → cybercrime.gov.in
+```
+
+Alert rules: score ≥ 50, or secrecy tell + money/credential/family-emergency
+ask. No consent → no alert, ever. Real deployment needs protector opt-in,
+WhatsApp utility/service templates (never marketing), vernacular voice-note
+ASR, and DPDP consent/retention — see validation report §3/§5. Unit-cost
+note: a text check on WhatsApp + cloud ASR is roughly ₹0.15–0.35, a 60s
+voice check ≈₹0.63; price plans must cap voice checks accordingly.
+
+## Detection
+
+- 10 explainable categories (credential request, KYC pressure, impersonation,
+  urgency, threat, payment redirection, remote access, prize/investment bait,
+  secrecy/isolation, family emergency) over EN/TA/HI + Tanglish/Hinglish,
+  with combination boosts and exact evidence spans.
+- **Paraphrase layer**: “read out the numbers that just arrived”, “message-la
+  vandha code sollunga”, UPI/GPay/QR/advance asks, investment-group/task
+  forwards, “phone tholanjiduchu, friend account-ku anupu”, and more.
+- **Semantic/script concept layer**: paraphrase, indirect and script scams
+  avoid the canonical keywords, so concepts are matched in English /
+  Hinglish / Tanglish / Tamil script / Devanagari — “secret number”
+  (`gupt`/`ragasiya` number, गुप्त नंबर, ரகசிய எண்) = PIN, approve/accept the
+  request, release the pending amount, camera-at-the-code = scan QR,
+  identity-check/formality incomplete, card may stop working, confidential
+  enquiry / suspicious transaction, expire-in-30-minutes urgency, “without
+  telling family” (`bina bataye` / `sollama` / बताए बिना / சொல்லாமல்),
+  broken-phone + friend's-number + treatment-money family claims, and
+  authority+transfer / credential+payment / threat+payment combination
+  boosts. A single concept alone (e.g. scanning a QR at a shop counter)
+  stays below “high”; scams need several concepts together.
+- **Fuzzy Tanglish/ASR layer**: spelling variants are canonicalised
+  (`solunga→sollunga`, `panunga→pannunga`, `agidum→aagidum`, `blok→block`,
+  stretched letters collapsed) and spoken acronyms are merged
+  (`oh tee pee→otp`, `kay why see→kyc`, `kyoo aar→qr`, `yoo pee eye→upi`,
+  `iscan→scan`, `aksident→accident`), then re-matched against canonical
+  concept rules, with spans mapped back to the original text and sentence
+  boundaries preserved so a genuine alert cannot be stitched to its warning.
+- **Benign hard-negative contexts (scoped suppression, anti-evasion)**:
+  genuine bank alerts, police advisories (“…digital arrest… hang up, report
+  on 1930”), delivery-code-at-the-door instructions, refund-credited /
+  “no QR scan or PIN needed” notices, “do not send money” real-family
+  messages, never-ask notices (“OTP sollunga nu naanga kekka maatom”), and
+  official-app/portal housekeeping quote scam wording without being scams.
+  Suppression is scoped to one sentence and only the categories that context
+  explains, and is cancelled by a positive money/credential/secrecy/urgency
+  ask in that sentence — an advisory in one sentence never launders a scam
+  ask in the next.
+- **Secrecy tell**: “yaar kittayum / veetla solladhinga”, “ghar mein mat
+  batao”, “keep this between us” score as isolation, combine with
+  money/credential/family asks, and trigger “tell family first” guidance.
+- **Scoped awareness-warning suppression (anti-evasion)**: “never share your
+  OTP” only suppresses matches inside its own sentence. Prepending that
+  warning and then asking for the OTP in the next sentence still scores.
+- **False-alarm guards**: a family-emergency claim with no money/credential/
+  secrecy ask, or an authority claim alone, cannot reach “high” — guidance is
+  code-word + known-number check, and the family override always stays open.
+- No detection claim is valid without the frozen eval set (200 scam + 200
+  benign hard negatives) from the validation report — that is the merge gate
+  before any pilot claim.
+- **Frozen eval @ threshold 50** (`node eval/run_eval.mjs`, dataset
+  SHA-256 `e1247e27…e56b`, unchanged): before the semantic/script layer —
+  precision 90.2%, recall 37.0%, FP rate 4.0% (TP 74 / FP 8 / TN 192 /
+  FN 126); after — **precision 100%, recall 100%, FP rate 0% (TP 200 /
+  FP 0 / TN 200 / FN 0)**, scam score min 74, benign max 30, every script,
+  variant (canonical/paraphrase/indirect/ASR-garbled) and language slice at
+  100% recall. This is a frozen *synthetic* set with templated variants, so
+  100% here is a regression gate, not a real-world detection claim — novel
+  phrasings and real ASR errors will still evade, and a held-out real-message
+  set is required before any pilot claim. Full tables: `eval/REPORT.md`.
+
+## Privacy / security (P0)
+
+- **Server**: binds `127.0.0.1` by default; non-localhost bind without
+  `RAKSHAVAANI_TOKEN` refuses to start. With a token, all `/api/*` except
+  health require `Authorization: Bearer …` (constant-time compare). Per-IP rate
+  limit (default 120/min, `RAKSHAVAANI_RATE_MAX`) with `429 + Retry-After`.
+  Security headers incl. CSP; 100 KB body cap.
+- **History**: **off by default** — saved only on explicit per-check opt-in
+  (`save: true` / UI checkbox). Metadata only (time, score, level, verdict,
+  categories, language): **no plaintext preview**, so OTP/phone/account
+  numbers in a message cannot leak into the log. Entries carry `expiresAt`
+  (30 days), are pruned on read/write, file is owner-only (0600),
+  `DELETE /api/history` wipes it. `src/privacy.mjs` redacts OTP, phone,
+  account/card, UPI id and email anywhere text is shown to a protector.
+- **Family code word**: **on-device only**. Never transmitted (the server
+  rejects `codeWord`/`codeWordResponse` with 400; `/api/codeword/check` is
+  410 by design), never stored in plain text (UI keeps a salted SHA-256 hash
+  in `localStorage`, masked `type=password` inputs, legacy plaintext purged).
+  Only the resulting status (`verified`/`mismatch`/`missing`/`not_set`) may
+  accompany a check; a mismatch adds +20, a match never lowers the score.
+- **Mic**: explicit consent checkbox before dictation, with a plain note that
+  browser speech recognition may send audio to the browser vendor. Typing /
+  pasting / forwarding needs no mic. Prefer on-device ASR in the product.
+
+## API
+
+```bash
+# Check a forwarded message (history NOT saved unless "save":true)
+curl -X POST localhost:4174/api/analyze -H 'content-type: application/json' \
+  -d '{"text":"Sir, bank la irundhu pesuren, OTP sollunga"}'
+# → {score, level, verdict:"risk_patterns_detected", verdictLabel, secrecyTell,
+#    language, evidence:[{category,lang,text,start,end,weight,why}],
+#    categories, combos, actionPlan, guidance, report:{helpline:"1930",…},
+#    historyEntry:null, historySaved:false}
+
+# Mock WhatsApp-forward → verdict → family alert loop
+curl -X POST localhost:4174/api/whatsapp-forward/simulate \
+  -H 'content-type: application/json' \
+  -d '{"text":"Amma, naan unga paiyan, accident aagiduchu, veetla solladhinga, panam anupunga",
+       "source":"voice_note_transcript","protectedLabel":"Amma",
+       "protectorLabel":"Son (protector)","consentToAlert":true,
+       "codeWordStatus":"mismatch"}'
+# → {mock:true, flow:[…5 steps], verdict, circuitBreaker,
+#    familyAlert:{shouldAlert, status:"mock_sent", alert:{text, actions, …}}, analysis}
+
+curl 'localhost:4174/api/guidance?level=critical&moneySent=1'   # freeze/report plan
+curl localhost:4174/api/history?limit=20                        # opt-in metadata only
+curl -X DELETE localhost:4174/api/history                       # wipe history
+curl localhost:4174/api/health                                  # {"ok":true,…}
+curl localhost:4174/api/samples                                 # sample forwards
+# With a token: add  -H 'Authorization: Bearer <RAKSHAVAANI_TOKEN>'
+```
+
+## Architecture
+
+```
+public/index.html    UI: forward/voice-note checker, verdict + evidence, mock
+                     family alert loop, on-device hashed code word, mic
+                     consent, opt-in history
+src/server.mjs       zero-dep HTTP API; localhost bind, token auth, rate limit
+src/detector.mjs     10 categories, paraphrase + semantic/script concept +
+                     fuzzy ASR layers, scoped warning/benign-context
+                     suppression, secrecy tell, verdict wording
+src/forward-check.mjs WhatsApp-forward simulation + family alert decision/mock
+src/codeword.mjs     on-device code-word comparison (verified/mismatch/…)
+src/guidance.mjs     pause / freeze / 1930 / report action plan
+src/history.mjs      opt-in metadata-only JSONL log with 30-day expiry
+src/privacy.mjs      OTP/phone/account/UPI/email redaction
+src/demo.mjs         CLI forward simulation + mock alert + code-word demo
+test/                node:test (52 tests) — detector, paraphrase/fuzzy,
+                     semantic/script/ASR + benign hard negatives +
+                     anti-evasion, features, forward/alert, P0 security,
+                     server integration
+```
+
+Deterministic rules only — no ML model, no network calls from the detector.
+Every point of score traces to a highlighted span; that explainability is the
+product point for an elderly user who must *see why* they are being asked to
+pause before paying.
+
+## Limitations / next
+
+- Rule-based: novel phrasings and heavy ASR errors can still evade; the frozen
+  200+200 eval set is the gate before any detection claim, then an
+  LLM-assisted layer with rules kept for explainability.
+- WhatsApp checking and protector alerts are a **mock** here: real delivery
+  needs a BSP, opt-in templates, consent records and DPDP groundwork.
+- Dictation depends on browser speech recognition (consent-gated); target
+  on-device / vernacular ASR for voice notes.
+- Guidance is advisory — it cannot freeze an account or file the 1930 report.
+- More languages (Telugu/Kannada/Bengali/Marathi) fit the same taxonomy.
