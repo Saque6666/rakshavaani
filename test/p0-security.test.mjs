@@ -136,7 +136,9 @@ test('rate limit over HTTP returns 429 with Retry-After', async () => {
 });
 
 test('UI copy: wedge wording, mic consent, on-device code word, no banned claims', async () => {
-  const html = await (await fetch(base + '/')).text();
+  // Multi-page: wedge/mic copy on /check, code-word copy on /family.
+  const html = (await Promise.all(['/', '/check', '/family', '/history']
+    .map(async (path) => (await fetch(base + path)).text()))).join('\n');
   assert.match(html, /WhatsApp forward/);
   assert.match(html, /voice note/i);
   assert.match(html, /[Pp]ause before you pay/);

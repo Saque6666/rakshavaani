@@ -3,12 +3,22 @@
    - /api/* is network-only and NEVER cached: check payloads, verdicts and
      history must not be stored by the service worker.
    - Non-GET requests are network-only.
-   - Only the static shell below is precached. */
+   - Only the static page shells/assets below are precached. A cached page
+     is the empty shell for that route — results live in sessionStorage,
+     never in this cache, and share-target query strings are never cached. */
 'use strict';
-const VERSION = '2.0.0';
+const VERSION = '3.0.0';
 const CACHE = `rakshavaani-shell-v${VERSION}`;
+const PAGES = [
+  '/', '/dashboard', '/check', '/result', '/history', '/family',
+  '/help', '/settings', '/install', '/about', '/offline',
+];
 const SHELL = [
-  '/', '/index.html', '/offline.html', '/manifest.webmanifest', '/icon.svg',
+  ...PAGES,
+  '/manifest.webmanifest', '/icon.svg',
+  '/assets/app.css', '/assets/app.js', '/assets/check.js', '/assets/result.js',
+  '/assets/dashboard.js', '/assets/history.js', '/assets/family.js',
+  '/assets/help.js', '/assets/settings.js', '/assets/offline.js',
   '/icons/icon-192.png', '/icons/icon-512.png',
   '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png',
 ];
@@ -47,18 +57,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigations: network-first so updates land fast; offline falls back to
-  // the cached shell, then the offline guidance page.
+  // Navigations: network-first so updates land fast. Only known page shells
+  // are refreshed in cache, keyed by pathname alone (a share-target query
+  // string carrying message text is never used as a cache key or stored).
+  // Offline falls back to that route's cached shell, then /offline.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/index.html', copy));
+          if (res.ok && PAGES.includes(url.pathname)) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(url.pathname, copy));
+          }
           return res;
         })
-        .catch(async () => (await caches.match('/index.html'))
-          || caches.match('/offline.html')),
+        .catch(async () => (await caches.match(url.pathname))
+          || caches.match('/offline')),
     );
     return;
   }

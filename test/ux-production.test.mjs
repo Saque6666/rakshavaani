@@ -1,6 +1,7 @@
-// Production UX upgrade (1.2.0): onboarding, plain language, dashboard,
-// empty states, mobile/accessibility hooks, error handling, auth-ready stub,
-// scam/legit sample grouping, clear family-alert flow. Privacy P0 unchanged.
+// Production UX (multi-page since 3.0.0): onboarding, plain language,
+// dashboard, empty states, mobile/accessibility hooks, error handling,
+// auth-ready stub, scam/legit sample grouping, clear family-alert flow —
+// each feature asserted on its own page/asset. Privacy P0 unchanged.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp } from 'node:fs/promises';
@@ -23,7 +24,17 @@ before(async () => {
 });
 after(() => { server.close(); tokenServer.close(); });
 
-const getHtml = async () => (await fetch(base + '/')).text();
+// Every module page + shared/page assets, concatenated: features must exist
+// somewhere in the multi-page app (route-level placement is in routes.test).
+const getHtml = async () => {
+  const paths = ['/', '/dashboard', '/check', '/result', '/history', '/family',
+    '/help', '/settings', '/install', '/about', '/offline',
+    '/assets/app.css', '/assets/app.js', '/assets/check.js', '/assets/result.js',
+    '/assets/dashboard.js', '/assets/history.js', '/assets/family.js',
+    '/assets/help.js', '/assets/settings.js'];
+  const parts = await Promise.all(paths.map(async (path) => (await fetch(base + path)).text()));
+  return parts.join('\n');
+};
 
 test('UI: onboarding wizard, plain language, empty states, dashboard', async () => {
   const html = await getHtml();
@@ -45,7 +56,7 @@ test('UI: onboarding wizard, plain language, empty states, dashboard', async () 
 
 test('UI: accessibility + mobile hooks', async () => {
   const html = await getHtml();
-  assert.match(html, /class="skip" href="#check"/);
+  assert.match(html, /class="skip" href="#main"/);
   assert.match(html, /<main/);
   assert.match(html, /aria-label="Main"/);
   assert.match(html, /role="progressbar"/);
@@ -54,8 +65,8 @@ test('UI: accessibility + mobile hooks', async () => {
   assert.match(html, /Bigger text/);
   assert.match(html, /prefers-reduced-motion/);
   assert.match(html, /prefers-color-scheme: dark/);
-  assert.match(html, /@media \(max-width:720px\)/);
-  assert.match(html, /min-height:48px/); // touch targets
+  assert.match(html, /@media \(max-width: 720px\)/);
+  assert.match(html, /min-height:48px|min-height: 48px/); // touch targets
   assert.match(html, /<label for="input">/);
   assert.match(html, /<label for="protectedLabel">/);
   assert.match(html, /name="viewport"/);
@@ -114,7 +125,7 @@ test('static assets + HEAD + manifest + robots', async () => {
   assert.match(icon.headers.get('content-type'), /image\/svg\+xml/);
   const manifest = await (await fetch(base + '/manifest.webmanifest')).json();
   assert.equal(manifest.short_name, 'RakshaVaani');
-  assert.equal(manifest.start_url, '/?source=pwa');
+  assert.equal(manifest.start_url, '/dashboard?source=pwa');
   assert.match(await (await fetch(base + '/robots.txt')).text(), /Disallow: \/api\//);
   assert.equal((await fetch(base + '/src/server.mjs')).status, 404); // allowlist only
   assert.equal((await fetch(base + '/../package.json')).status, 404);

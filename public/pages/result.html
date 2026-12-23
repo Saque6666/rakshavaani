@@ -1,0 +1,48 @@
+<p class="eyebrow">Result</p>
+<h1>Your check result</h1>
+<p class="lede">Verdicts only ever say <strong>“risk patterns detected”</strong> or
+<strong>“risk patterns not detected”</strong> — never that a message is genuine.</p>
+
+<div class="empty" id="resultEmpty">
+  <strong>No check yet</strong>
+  Run a check first and the verdict, evidence and next steps will appear here.
+  The latest result is kept only in this browser tab — it is never put in a URL,
+  in history, or in the offline cache.
+  <div><a class="btnlink primary" href="/check">Check a message</a></div>
+</div>
+
+<section aria-labelledby="resultTitle" id="resultWrap" hidden>
+  <h2 id="resultTitle" class="visually-hidden">Verdict and evidence</h2>
+  <div id="verdictBox" aria-live="polite">
+    <p id="verdict">Risk patterns not detected yet.</p>
+    <p id="verdictPlain"></p>
+    <div id="meter" role="progressbar" aria-label="Risk pattern score out of 100"
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div>
+    <p><strong id="scoreLine">Score: 0/100 (low)</strong>
+      <span id="langLine" class="muted"></span></p>
+    <p class="muted" id="summaryLine"></p>
+    <div class="row">
+      <button id="shareSummary" type="button">Copy summary for family (verdict only, no message text)</button>
+      <a class="btnlink" href="/family">Alert family →</a>
+      <a class="btnlink" href="/help">Emergency steps</a>
+    </div>
+    <p class="muted" id="shareStatus" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="evidenceWrap" hidden>
+    <h3>Why? Evidence in the message</h3>
+    <p class="muted">Highlighted words are the warning signs we found. Green highlights are
+      awareness-warning wording (for example “never share your OTP”) inside its own sentence.</p>
+    <div id="highlight"><em>Nothing checked yet.</em></div>
+    <ul class="evidence" id="evidence"></ul>
+    <h3>Do this, in order</h3>
+    <ol class="plan" id="plan"></ol>
+  </div>
+
+  <div class="row">
+    <a class="btnlink primary" href="/check">Check another message</a>
+    <a class="btnlink" href="/dashboard">Back to dashboard</a>
+    <button id="clearResult" type="button">Clear this result from the tab</button>
+  </div>
+  <p class="muted" id="clearStatus" role="status" aria-live="polite"></p>
+</section>

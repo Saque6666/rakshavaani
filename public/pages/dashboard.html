@@ -1,0 +1,57 @@
+<p class="eyebrow">Dashboard</p>
+<h1>Your protection at a glance</h1>
+<p class="lede">Counts from this visit, your saved-check summary, and one-tap routes to
+every module. Nothing here contains message text.</p>
+
+<nav class="quickactions" aria-label="Dashboard actions">
+  <a href="/check"><strong>Check a message</strong><span>The pre-payment circuit-breaker</span></a>
+  <a href="/result"><strong>Latest result</strong><span>Verdict, evidence and next steps</span></a>
+  <a href="/family"><strong>Family</strong><span>Code word + protector alert practice</span></a>
+</nav>
+
+<section class="card" aria-labelledby="visitTitle">
+  <h2 id="visitTitle">This visit <span class="muted">(counted on this device only, forgotten when the tab closes)</span></h2>
+  <div class="stats" role="group" aria-label="Checks this visit">
+    <div class="stat"><span class="num" id="statVisitTotal">0</span><span class="lbl">checks</span></div>
+    <div class="stat"><span class="num" id="statVisitDetected">0</span><span class="lbl">risk patterns detected</span></div>
+    <div class="stat"><span class="num" id="statVisitNot">0</span><span class="lbl">risk patterns not detected</span></div>
+    <div class="stat"><span class="num" id="statVisitLast">—</span><span class="lbl">last score /100</span></div>
+  </div>
+  <div class="empty" id="visitEmpty"><strong>Nothing checked this visit yet</strong>
+    Your counts will appear here after your first check. Nothing about the message is kept.
+    <div><a class="btnlink primary" href="/check">Check a message</a></div></div>
+  <p class="muted" id="lastCheckLine" hidden></p>
+</section>
+
+<section class="card" aria-labelledby="savedTitle">
+  <h2 id="savedTitle">Saved history summary <span class="muted">(off by default, metadata only)</span></h2>
+  <p class="muted">Only checks you explicitly save are logged, as metadata only (score, level, patterns,
+    language) — no message text, no OTP/phone/account numbers. Entries expire after 30 days.</p>
+  <p class="muted" id="histStats">Loading…</p>
+  <div class="stats" role="group" aria-label="Saved history summary">
+    <div class="stat"><span class="num" id="statHistTotal">0</span><span class="lbl">saved checks</span></div>
+    <div class="stat"><span class="num" id="statHistHigh">0</span><span class="lbl">high / critical</span></div>
+    <div class="stat"><span class="num" id="statHistMed">0</span><span class="lbl">medium</span></div>
+    <div class="stat"><span class="num" id="statHistLow">0</span><span class="lbl">low</span></div>
+  </div>
+  <ul class="hist" id="history"></ul>
+  <div class="empty" id="histEmpty" hidden><strong>No saved checks</strong>
+    History stays empty unless you tick “Save this check to history” before checking.
+    That is the privacy-first default — it is not an error.</div>
+  <div class="row">
+    <a class="btnlink" href="/history">Open full history</a>
+    <button id="histRefresh" type="button">Refresh summary</button>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="modulesTitle">
+  <h2 id="modulesTitle">Modules</h2>
+  <table class="routes">
+    <tr><th scope="row"><a href="/check">Check</a></th><td>Paste, share or dictate a suspicious message.</td></tr>
+    <tr><th scope="row"><a href="/result">Result</a></th><td>Verdict, highlighted evidence, ordered next steps.</td></tr>
+    <tr><th scope="row"><a href="/family">Family</a></th><td>On-device code word and protector-alert practice.</td></tr>
+    <tr><th scope="row"><a href="/help">Help</a></th><td>Freeze/report guidance, FAQ and the 1-minute guide.</td></tr>
+    <tr><th scope="row"><a href="/settings">Settings</a></th><td>Text size, privacy controls, operator access.</td></tr>
+    <tr><th scope="row"><a href="/install">Install</a></th><td>Home-screen app and share-to-check setup.</td></tr>
+  </table>
+</section>

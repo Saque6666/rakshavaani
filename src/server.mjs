@@ -13,6 +13,11 @@
 //     even then metadata only — no plaintext preview (see history.mjs).
 //   * The family code word is on-device only: requests carrying codeWord /
 //     codeWordResponse are rejected; only codeWordStatus may be sent.
+// Pages (multi-page app, clean URLs, separate view files in public/pages/,
+// shared layout in public/partials/layout.html, shared CSS/JS in
+// public/assets/): / /dashboard /check /result /history /family /help
+// /settings /install /about /offline (+ /check/result → /result,
+// /index.html → /, /offline.html → /offline, trailing-slash redirects).
 // API:
 //   GET    /api/health
 //   GET    /api/session                 (auth-ready stub: token/open mode, no accounts yet)
@@ -37,19 +42,70 @@ const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(here, '..', 'public');
 // Static allowlist only — never serve arbitrary paths from disk.
 const STATIC_FILES = {
-  '/': { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' },
-  '/index.html': { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' },
   '/icon.svg': { file: 'icon.svg', type: 'image/svg+xml', cache: 'public, max-age=86400' },
   '/favicon.ico': { file: 'icon.svg', type: 'image/svg+xml', cache: 'public, max-age=86400' },
   '/manifest.webmanifest': { file: 'manifest.webmanifest', type: 'application/manifest+json; charset=utf-8', cache: 'public, max-age=86400' },
   '/robots.txt': { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=86400' },
   // PWA shell: service worker must never be stale-cached by HTTP caches.
   '/sw.js': { file: 'sw.js', type: 'text/javascript; charset=utf-8', cache: 'no-cache', headers: { 'service-worker-allowed': '/' } },
-  '/offline.html': { file: 'offline.html', type: 'text/html; charset=utf-8', cache: 'no-cache' },
   '/icons/icon-192.png': { file: 'icons/icon-192.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
   '/icons/icon-512.png': { file: 'icons/icon-512.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
   '/icons/icon-maskable-512.png': { file: 'icons/icon-maskable-512.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
   '/icons/apple-touch-icon.png': { file: 'icons/apple-touch-icon.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
+  // Shared shell assets + per-page scripts (allowlisted by exact path).
+  '/assets/app.css': { file: 'assets/app.css', type: 'text/css; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/app.js': { file: 'assets/app.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/check.js': { file: 'assets/check.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/result.js': { file: 'assets/result.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/dashboard.js': { file: 'assets/dashboard.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/history.js': { file: 'assets/history.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/family.js': { file: 'assets/family.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/help.js': { file: 'assets/help.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/settings.js': { file: 'assets/settings.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/offline.js': { file: 'assets/offline.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+};
+// Multi-page routes: one view file per module, rendered into the shared
+// layout with the matching nav item marked aria-current="page".
+export const PAGE_ROUTES = {
+  '/': { file: 'pages/home.html', nav: 'home',
+    title: 'RakshaVaani — Forward it. Check it. Pause before you pay.',
+    description: 'RakshaVaani — check a suspicious message, forward or voice note asking for money or a one-time code before you pay, wherever you are. Verdicts say risk patterns detected or risk patterns not detected, with evidence.' },
+  '/dashboard': { file: 'pages/dashboard.html', nav: 'dashboard', script: '/assets/dashboard.js',
+    title: 'Dashboard — RakshaVaani',
+    description: 'Your RakshaVaani overview: this-visit counts, saved-check summary and quick actions. No message text.' },
+  '/check': { file: 'pages/check.html', nav: 'check', script: '/assets/check.js',
+    title: 'Check a message — RakshaVaani',
+    description: 'Paste, share or dictate a suspicious message or voice note and check it before paying — English, Tamil, Hindi, Tanglish and Hinglish.' },
+  '/result': { file: 'pages/result.html', nav: 'result', script: '/assets/result.js',
+    title: 'Result — RakshaVaani',
+    description: 'Your check verdict — risk patterns detected or risk patterns not detected — with highlighted evidence and ordered next steps.' },
+  '/history': { file: 'pages/history.html', nav: 'history', script: '/assets/history.js',
+    title: 'History — RakshaVaani',
+    description: 'Saved checks: off by default, metadata only, never message text. Review or clear them any time.' },
+  '/family': { file: 'pages/family.html', nav: 'family', script: '/assets/family.js',
+    title: 'Family protection — RakshaVaani',
+    description: 'Family code word (on-device only) and protector-alert practice: verdict only, never message text.' },
+  '/help': { file: 'pages/help.html', nav: 'help', script: '/assets/help.js',
+    title: 'Help & emergency steps — RakshaVaani',
+    description: 'Freeze, report and recovery guidance — bank first, then 1930 in India or your local fraud helpline — plus the 1-minute guide and FAQ.' },
+  '/settings': { file: 'pages/settings.html', nav: 'settings', script: '/assets/settings.js',
+    title: 'Settings — RakshaVaani',
+    description: 'Text size, privacy controls and operator access. RakshaVaani works without an account.' },
+  '/install': { file: 'pages/install.html', nav: 'install',
+    title: 'Install the app — RakshaVaani',
+    description: 'Install RakshaVaani on your home screen: share-to-check, app shortcuts and offline emergency guidance.' },
+  '/about': { file: 'pages/about.html', nav: 'about',
+    title: 'About — RakshaVaani',
+    description: 'What RakshaVaani does and does not do: an explainable pre-payment circuit-breaker for English, Tamil, Hindi, Tanglish and Hinglish messages.' },
+  '/offline': { file: 'pages/offline.html', nav: 'help', script: '/assets/offline.js',
+    title: 'You are offline — RakshaVaani',
+    description: 'Offline emergency steps. RakshaVaani never guesses a verdict offline — pause before you pay.' },
+};
+// Canonical redirects for legacy / alias URLs.
+const REDIRECTS = {
+  '/index.html': '/', '/home': '/', '/offline.html': '/offline',
+  '/check/result': '/result', '/guide': '/help', '/codeword': '/family',
+  '/account': '/settings',
 };
 const KNOWN_ROUTES = {
   '/api/health': ['GET'], '/api/session': ['GET'], '/api/samples': ['GET'],
@@ -57,7 +113,7 @@ const KNOWN_ROUTES = {
   '/api/family-alert/simulate': ['POST'], '/api/codeword/check': ['POST'],
   '/api/guidance': ['GET'], '/api/history': ['GET', 'DELETE'],
 };
-export const VERSION = '2.0.0';
+export const VERSION = '3.0.0';
 export const PORT = Number(process.env.PORT || 4174);
 export const HOST = process.env.HOST || '127.0.0.1'; // localhost by default
 export const history = new HistoryLog(
@@ -69,7 +125,7 @@ const SECURITY_HEADERS = {
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
   'content-security-policy':
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
 
 function json(res, status, body, extra = {}) {
@@ -129,6 +185,31 @@ export function makeRateLimiter({ max = 120, windowMs = 60_000 } = {}) {
   };
 }
 
+
+let layoutCache = null;
+async function renderPage(route, page) {
+  if (!layoutCache) layoutCache = await readFile(join(publicDir, 'partials/layout.html'), 'utf8');
+  const content = await readFile(join(publicDir, page.file), 'utf8');
+  return layoutCache
+    .replaceAll('{{TITLE}}', page.title)
+    .replaceAll('{{DESCRIPTION}}', page.description)
+    .replaceAll('{{ROUTE}}', route)
+    .replaceAll('{{VERSION}}', VERSION)
+    .replace('{{PAGE_SCRIPT}}', page.script
+      ? `<script src="${page.script}" defer></script>` : '')
+    .replace('{{CONTENT}}', content)
+    // Mark every nav link for this module active (top nav, sidebar, bottom nav).
+    .replaceAll(`data-nav="${page.nav}"`, `data-nav="${page.nav}" aria-current="page"`);
+}
+async function sendPage(req, res, route, page, status = 200) {
+  const body = Buffer.from(await renderPage(route, page));
+  res.writeHead(status, {
+    'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache',
+    'content-length': body.length, ...SECURITY_HEADERS,
+  });
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 export function createAppServer({
   historyLog = history,
   token = process.env.RAKSHAVAANI_TOKEN || '',
@@ -152,7 +233,15 @@ export function createAppServer({
           { 'www-authenticate': 'Bearer' });
       }
 
-      if ((req.method === 'GET' || req.method === 'HEAD') && STATIC_FILES[path]) {
+      const redirectTo = REDIRECTS[path]
+        || (path.length > 1 && path.endsWith('/') && PAGE_ROUTES[path.slice(0, -1)]
+          ? path.slice(0, -1) : null);
+      if ((req.method === 'GET' || req.method === 'HEAD') && redirectTo) {
+        res.writeHead(301, { location: redirectTo + url.search, ...SECURITY_HEADERS });
+        res.end();
+      } else if ((req.method === 'GET' || req.method === 'HEAD') && PAGE_ROUTES[path]) {
+        await sendPage(req, res, path, PAGE_ROUTES[path]);
+      } else if ((req.method === 'GET' || req.method === 'HEAD') && STATIC_FILES[path]) {
         const asset = STATIC_FILES[path];
         const body = await readFile(join(publicDir, asset.file));
         res.writeHead(200, {
@@ -252,15 +341,22 @@ export function createAppServer({
       } else if (req.method === 'DELETE' && path === '/api/history') {
         await historyLog.clear();
         json(res, 200, { ok: true, cleared: true });
-      } else if (KNOWN_ROUTES[path] || STATIC_FILES[path]) {
+      } else if (KNOWN_ROUTES[path] || STATIC_FILES[path] || PAGE_ROUTES[path] || REDIRECTS[path]) {
         const allow = KNOWN_ROUTES[path] || ['GET', 'HEAD'];
         json(res, 405, { error: 'method not allowed', code: 'method_not_allowed' },
           { allow: allow.join(', ') });
+      } else if ((req.method === 'GET' || req.method === 'HEAD') && !path.startsWith('/api/')) {
+        await sendPage(req, res, path, {
+          file: 'pages/not-found.html', nav: 'home',
+          title: 'Page not found — RakshaVaani',
+          description: 'That RakshaVaani page does not exist. Open Home, Check, Dashboard, Family or Help instead.',
+        }, 404);
       } else {
         json(res, 404, { error: 'not found', code: 'not_found' });
       }
     } catch (err) {
       const status = err.status ?? 500;
+      if (status >= 500) console.error('request failed:', err);
       json(res, status, {
         // Never leak internals on 5xx; client errors keep their message.
         error: status < 500 ? String(err?.message ?? err) : 'internal server error',

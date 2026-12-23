@@ -1,0 +1,35 @@
+<p class="eyebrow">History</p>
+<h1>Saved checks</h1>
+<p class="lede">Your checks, on your terms: history is <strong>off by default</strong> and
+<strong>metadata only</strong> when you switch it on for a check.</p>
+
+<section class="card" aria-labelledby="histTitle">
+  <h2 id="histTitle">Saved history <span class="muted">(this deployment only)</span></h2>
+  <p class="muted">Only checks you explicitly save on the <a href="/check">Check page</a> are logged,
+    as metadata only (time, score, level, pattern types, language) — no message text, no
+    OTP/phone/account numbers. Entries expire after 30 days.</p>
+  <p class="muted" id="histStats">Loading…</p>
+  <div class="stats" role="group" aria-label="Saved history summary">
+    <div class="stat"><span class="num" id="statHistTotal">0</span><span class="lbl">saved checks</span></div>
+    <div class="stat"><span class="num" id="statHistHigh">0</span><span class="lbl">high / critical</span></div>
+    <div class="stat"><span class="num" id="statHistMed">0</span><span class="lbl">medium</span></div>
+    <div class="stat"><span class="num" id="statHistLow">0</span><span class="lbl">low</span></div>
+  </div>
+  <ul class="hist" id="history"></ul>
+  <div class="empty" id="histEmpty" hidden><strong>No saved checks</strong>
+    History stays empty unless you tick “Save this check to history” before checking.
+    That is the privacy-first default — it is not an error.
+    <div><a class="btnlink primary" href="/check">Check a message</a></div></div>
+  <div class="row">
+    <button id="histRefresh" type="button">Refresh history</button>
+    <button id="histClear" type="button">Clear saved history</button>
+    <span class="muted" id="histStatus" role="status" aria-live="polite"></span>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="visitTitle">
+  <h2 id="visitTitle">This visit</h2>
+  <p class="muted">This-visit counts live on the <a href="/dashboard">Dashboard</a> and are
+    counted on this device only. The <a href="/result">latest result</a> stays in this tab
+    until you clear it or close the tab.</p>
+</section>

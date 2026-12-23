@@ -44,26 +44,60 @@ RAKSHAVAANI_TOKEN=<long-random-token> HOST=0.0.0.0 npm start
 # clients then send:  Authorization: Bearer <token>
 ```
 
+## Multi-page application (3.0.0)
+
+RakshaVaani is a complete multi-page app — each module is its own page with a
+clean URL, its own view file in `public/pages/`, and (where needed) its own
+script in `public/assets/`, rendered into a shared layout
+(`public/partials/layout.html`: top nav + desktop sidebar + mobile bottom
+nav, active-page state). Design notes and the competitor patterns behind
+this (Truecaller tabs/family protection, Google Messages spam surfaces,
+WhatsApp safety settings, fintech dashboard-first structure) are in
+[`docs/NAVIGATION.md`](docs/NAVIGATION.md).
+
+| Route | Page |
+| --- | --- |
+| `/` | Home — how it works, quick actions |
+| `/dashboard` | Dashboard — this-visit counts, saved-check summary |
+| `/check` | Check a message (paste / share / dictate, samples) |
+| `/result` | Result — verdict, highlighted evidence, next steps |
+| `/history` | History — opt-in, metadata-only saved checks |
+| `/family` | Family — protector-alert practice + on-device code word |
+| `/help` | Help — freeze/report guidance, 1-minute guide, FAQ |
+| `/settings` | Settings — text size, privacy controls, operator access |
+| `/install` | Install — PWA install, shortcuts, share-to-check |
+| `/about` | About — what it does / does not do |
+| `/offline` | Offline emergency steps (never a guessed verdict) |
+
+Aliases redirect to canonical routes (`/index.html`→`/`,
+`/offline.html`→`/offline`, `/check/result`→`/result`, trailing slashes,
+legacy `#check`-style hashes). The check → result handoff uses
+`sessionStorage` (this tab only) — message text never appears in a URL, in
+history, or in the offline cache. All `/api/*` endpoints are unchanged.
+
 ## Demo (≈2 minutes)
 
-1. `npm start`, open http://127.0.0.1:4174. Click **Voice note described:
-   Tanglish bank/KYC/OTP** → “Risk patterns detected”, 100/100, evidence
+1. `npm start`, open http://127.0.0.1:4174, go to **Check** (`/check`).
+   Click **Voice note described: Tanglish bank/KYC/OTP** → the **Result**
+   page (`/result`) shows “Risk patterns detected”, 100/100, evidence
    highlighted (impersonation, threat, urgency, KYC, OTP request).
 2. Click **Genuine-style bank OTP alert** → **“Risk patterns not detected”**,
    0/100. Same word “OTP”, opposite verdict — and the copy still says pause
    before you pay, because not-detected is not a guarantee.
-3. Click **WhatsApp forward: investment/task bait**, tick protector-alert
-   consent, press **Simulate WhatsApp forward → verdict → alert protector** →
-   flow steps + a mock protector alert (verdict and patterns only, never the
-   message text) with “I called them / Payment paused / False alarm” actions.
+3. On **Family** (`/family`), paste a scam-style message (or reuse your
+   latest checked message), tick protector-alert consent, press
+   **Simulate: forward → verdict → alert protector** → flow steps + a mock
+   protector alert (verdict and patterns only, never the message text) with
+   “I called them / Payment paused / False alarm” actions.
 4. **Described call: digital arrest** → secrecy tell banner: “don’t tell
    anyone” means tell family first. Then **Tanglish family emergency**: set a
    code word (stored only as a salted hash on this device), answer
    `marandhuten` → mismatch, checked on-device.
 5. Tick **Money already sent** → plan re-orders freeze-first: bank freeze,
    **1930** (golden hour), cybercrime.gov.in, preserve evidence.
-6. History stays empty until you tick **Save check metadata** — off by
-   default, metadata only, expires in 30 days.
+6. **History** (`/history`) stays empty until you tick **Save this check to
+   history** on `/check` — off by default, metadata only, expires in 30 days.
+   **Dashboard** (`/dashboard`) summarises this visit + saved checks.
 
 ## WhatsApp-forward checker + family alert loop (mock, by design)
 
@@ -213,10 +247,10 @@ curl localhost:4174/api/samples                                 # sample forward
   grouped **scam-style** vs **genuine-style** example buttons (9 samples;
   genuine-style all score "risk patterns not detected"), verdict-only summary
   copy/share for family (never the message text).
-- **Dashboard/history**: this-visit counts (in-memory only) plus saved-history
-  stats (total, high/critical, medium, low) and list; **empty states** for
-  result, visit, history and family simulation explain the privacy defaults
-  instead of looking broken.
+- **Dashboard/history**: `/dashboard` shows this-visit counts
+  (session-scoped metadata) plus saved-history stats; `/history` lists saved
+  checks; **empty states** for result, visit, history and family simulation
+  explain the privacy defaults instead of looking broken.
 - **Mobile + accessibility**: sticky header with one-tap **Call 1930**,
   single-column layout under 720px, 48px touch targets, skip link, landmarks,
   labelled inputs, `aria-live` verdict/status, progressbar score meter,
@@ -232,24 +266,28 @@ curl localhost:4174/api/samples                                 # sample forward
 - **Family alert flow**: 4 numbered steps, who receives what (verdict only),
   consent explanation, and a practice simulation showing both the alert and
   the no-alert reasons. Still a mock — no real WhatsApp message is sent.
-- Static allowlist serving (`/`, `/icon.svg`, `/manifest.webmanifest`,
-  `/robots.txt`, `HEAD` support); everything else 404s.
+- Static allowlist serving (page routes, `/assets/*`, `/icon.svg`,
+  `/manifest.webmanifest`, `/robots.txt`, `HEAD` support); view/partial
+  sources and everything else 404.
 
-## Installable PWA (2.0.0)
+## Installable PWA (3.0.0, multi-page)
 
 RakshaVaani is now a proper installable web app for use anywhere in the
 world — no app-store download, no account, no external CDN assets:
 
 - **Manifest** (`public/manifest.webmanifest`): standalone display, theme,
-  app shortcuts (Check / Family / Help) and a **Web Share Target**, so a
-  suspicious message can be shared straight into the installed app for
-  checking (the shared text is removed from the URL immediately).
+  `start_url` on `/dashboard`, app shortcuts (Check / Dashboard / Family /
+  Help) and a **Web Share Target** pointing at `/check`, so a suspicious
+  message can be shared straight into the installed app for checking (the
+  shared text is removed from the URL immediately).
 - **Icons** generated in-repo (`scripts/generate-icons.py`, Pillow):
   192/512 PNG, 512 maskable, 180 Apple touch icon, plus the SVG icon.
-- **Service worker** (`public/sw.js`): precaches only the static app shell
-  for offline opening; navigations are network-first with the cached shell
-  and then `public/offline.html` (emergency steps, never a guessed verdict)
-  as fallbacks. **`/api/*` and all non-GET requests are network-only and
+- **Service worker** (`public/sw.js`): precaches every page route's shell
+  (`/`, `/dashboard`, `/check`, `/result`, `/history`, `/family`, `/help`,
+  `/settings`, `/install`, `/about`, `/offline`) plus shared assets for
+  offline opening; navigations are network-first with that route's cached
+  shell and then `/offline` (emergency steps, never a guessed verdict) as
+  fallbacks. Share-target query strings are never used as cache keys. **`/api/*` and all non-GET requests are network-only and
   never cached** — check payloads, verdicts and history are never stored
   by the service worker. Old shell caches are deleted on activation, and
   the UI offers a refresh when a new version is ready.
@@ -257,12 +295,13 @@ world — no app-store download, no account, no external CDN assets:
   plain-language install card (dismissible, remembered on-device),
   `appinstalled`/standalone state is detected, and iPhone/iPad users get
   Share → Add to Home Screen instructions.
-- **App shell navigation**: Home / Check / History / Family / Help views
-  (top nav on desktop, fixed bottom nav on mobile, `aria-current`, hash
-  routing with legacy `#dashboard`/`#guide`/`#codeword` aliases). All
-  existing features keep working inside the shell: check flow, samples,
-  history, on-device code word, family-alert practice simulation,
-  freeze/1930 + local-emergency guidance, privacy defaults.
+- **App shell navigation**: separate pages per module (see route map
+  above) with top nav + sidebar on desktop, fixed bottom nav on mobile and
+  `aria-current` active state; legacy `#dashboard`/`#guide`/`#codeword`
+  hashes redirect to the real pages. All existing features keep working on
+  their own pages: check flow, samples, history, on-device code word,
+  family-alert practice simulation, freeze/1930 + local-emergency
+  guidance, privacy defaults.
 - **International copy**: no place-specific framing in the UI; emergency
   guidance is bank-first everywhere, with 1930/cybercrime.gov.in for India
   and local emergency/fraud lines elsewhere. Detection still covers
@@ -272,16 +311,21 @@ world — no app-store download, no account, no external CDN assets:
 ## Architecture
 
 ```
-public/index.html    UI: onboarding wizard, plain-language checker, verdict +
-                     evidence, dashboard/history, mock family alert loop,
-                     on-device hashed code word, mic consent, session stub
+public/pages/        one view file per module: home, dashboard, check,
+                     result, history, family, help, settings, install,
+                     about, offline, not-found
+public/partials/     layout.html — shared header/sidebar/bottom-nav shell
+public/assets/       app.css + app.js (shared) and per-page scripts
+                     (check/result/dashboard/history/family/help/
+                     settings/offline)
 public/icon.svg      favicon/app icon; manifest.webmanifest + robots.txt
-public/sw.js         service worker: offline shell only, /api/* network-only
-public/offline.html  offline emergency guidance (no guessed verdicts)
+public/sw.js         service worker: precaches page shells, /api/* network-only
 public/icons/        generated PNG icons (192/512/maskable/apple-touch)
 scripts/generate-icons.py  regenerates the PNG icons locally (Pillow)
 docs/AUTH-READY.md   token/session stub contract; no accounts yet, by design
-src/server.mjs       zero-dep HTTP API; localhost bind, token auth, rate limit
+docs/NAVIGATION.md   route map + competitor navigation patterns (3.0.0)
+src/server.mjs       zero-dep HTTP server: page routing/rendering + API;
+                     localhost bind, token auth, rate limit
 src/detector.mjs     10 categories, paraphrase + semantic/script concept +
                      fuzzy ASR layers, scoped warning/benign-context
                      suppression, secrecy tell, verdict wording
@@ -291,10 +335,10 @@ src/guidance.mjs     pause / freeze / 1930 / report action plan
 src/history.mjs      opt-in metadata-only JSONL log with 30-day expiry
 src/privacy.mjs      OTP/phone/account/UPI/email redaction
 src/demo.mjs         CLI forward simulation + mock alert + code-word demo
-test/                node:test (69 tests) — detector, paraphrase/fuzzy,
+test/                node:test (74 tests) — detector, paraphrase/fuzzy,
                      semantic/script/ASR + benign hard negatives +
                      anti-evasion, features, forward/alert, P0 security,
-                     server integration
+                     server integration, multi-page routes, PWA, UX
 ```
 
 Deterministic rules only — no ML model, no network calls from the detector.

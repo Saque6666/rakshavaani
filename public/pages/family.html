@@ -1,0 +1,77 @@
+<p class="eyebrow">Family</p>
+<h1>Family protection</h1>
+<p class="lede">Bring a trusted person in <em>before</em> money moves: a protector alert
+(verdict only) and a family code word that never leaves this device.</p>
+
+<section class="card" aria-labelledby="familyTitle">
+  <h2 id="familyTitle">Family alert: let a trusted person help</h2>
+  <p>Many frauds work by rushing one person alone. RakshaVaani’s family flow brings in a
+    <strong>protector</strong> — an adult child or trusted person — <em>before</em> money moves.
+    This page runs a <strong>practice simulation</strong>: no real WhatsApp message is read or sent here.</p>
+  <ol class="flowsteps">
+    <li><span class="n">Step 1</span>The protected person forwards the suspicious message to check it.</li>
+    <li><span class="n">Step 2</span>Verdict appears: risk patterns detected, or not detected — with evidence.</li>
+    <li><span class="n">Step 3</span>If risk patterns are detected <em>and</em> they agreed in advance,
+      the protector gets an alert with the <strong>verdict only — never the message text</strong>.</li>
+    <li><span class="n">Step 4</span>The protector calls them. Payment stays paused, or if money left:
+      bank freeze first, then <a href="tel:1930">1930</a> in India / your local fraud helpline.</li>
+  </ol>
+
+  <label for="familyInput">Message to simulate with</label>
+  <p class="hint">Paste the suspicious message, or reuse the message from your latest check in this tab.</p>
+  <textarea id="familyInput" placeholder="Paste the forwarded message here…"></textarea>
+  <div class="row">
+    <button id="useLastCheck" type="button">Use my latest checked message</button>
+    <span class="muted" id="useLastStatus" role="status" aria-live="polite"></span>
+  </div>
+  <div class="row">
+    <div class="grow"><label for="protectedLabel">Protected person’s name or label</label>
+      <input type="text" id="protectedLabel" value="Parent" autocomplete="off"></div>
+    <div class="grow"><label for="protectorLabel">Protector’s name or label</label>
+      <input type="text" id="protectorLabel" value="Family protector" autocomplete="off"></div>
+  </div>
+  <div class="row">
+    <div class="grow"><label for="source">Where did it come from?</label>
+      <select id="source">
+        <option value="whatsapp_forward">WhatsApp forward</option>
+        <option value="voice_note_transcript">Voice note (typed / described)</option>
+        <option value="share_to_check">Shared to check</option>
+        <option value="paste">Paste / describe a call</option>
+      </select></div>
+  </div>
+  <label class="check"><input type="checkbox" id="moneySent">
+    <span>Money already sent</span></label>
+  <label class="check"><input type="checkbox" id="otpShared">
+    <span>OTP / PIN already shared</span></label>
+  <label class="check"><input type="checkbox" id="alertConsent">
+    <span>The protected person agrees to protector alerts when risk patterns are detected.
+    <span class="muted">No agreement means no alert, ever — try the simulation both ways to see.</span></span></label>
+  <button id="simulateBtn" class="primary" type="button">Simulate: forward → verdict → alert protector</button>
+  <div class="empty" id="familyEmpty"><strong>No simulation run yet</strong>
+    Paste a message above, tick the agreement box, then run the simulation to see
+    exactly what the protector would receive.</div>
+  <ol class="flow" id="flow"></ol>
+  <div id="mockAlert" aria-live="polite"></div>
+  <p class="muted" id="familyResultLine" hidden></p>
+</section>
+
+<section class="card" aria-labelledby="codeTitle">
+  <h2 id="codeTitle">Family code word (on this device only)</h2>
+  <p>Agree one secret word <strong>in person</strong> with your family. When a caller claims to be a
+    relative in trouble, ask for it before sending anything. The word is <strong>never transmitted</strong>
+    and never stored in plain text — this browser keeps only a salted hash, shown masked.
+    Only the check result (matched / did not match) can be attached to a check on the
+    <a href="/check">Check page</a>.</p>
+  <label for="codeWord">Set / change family code word</label>
+  <p class="hint">Choose something only family would know. It stays on this device.</p>
+  <input type="password" id="codeWord" autocomplete="new-password" placeholder="Type it here — it stays on this device">
+  <div class="row">
+    <button id="codeSave" type="button">Save hashed on this device</button>
+    <button id="codeClear" type="button">Remove from this device</button>
+    <span id="codeStored" class="muted" role="status"></span>
+  </div>
+  <label for="codeResponse">What the caller answered</label>
+  <input type="password" id="codeResponse" autocomplete="off" placeholder="Type the caller’s answer">
+  <button id="codeCheck" type="button">Check on this device</button>
+  <p id="codeResult" aria-live="polite"></p>
+</section>

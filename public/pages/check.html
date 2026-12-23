@@ -1,0 +1,71 @@
+<p class="eyebrow">Check</p>
+<h1>Check a forwarded message / voice note</h1>
+<p class="lede">Paste the message, or type what the caller said. The verdict opens on the
+<a href="/result">Result page</a> with the evidence highlighted.</p>
+
+<section class="card" aria-labelledby="checkTitle">
+  <h2 id="checkTitle" class="visually-hidden">Message check</h2>
+  <div class="samples" aria-label="Example messages to try">
+    <h3>Not sure how? Try an example first</h3>
+    <div id="samples"><p class="muted" id="samplesLoading">Loading examples…</p></div>
+  </div>
+
+  <label for="input">Paste the message, or type what the voice note / caller said</label>
+  <p class="hint" id="inputHint">Example: “Sir, bank la irundhu pesuren, account block aagidum, OTP sollunga”.
+    Do not paste your own OTP, PIN or password — RakshaVaani never needs them.</p>
+  <textarea id="input" aria-describedby="inputHint inputCount inputError"
+    placeholder="Paste the forwarded message here…"></textarea>
+  <p class="muted"><span id="inputCount">0 characters</span>
+    <button id="clearInput" type="button">Clear text</button></p>
+  <p id="inputError" role="alert" hidden class="danger"></p>
+
+  <div class="row">
+    <div class="grow">
+      <label for="source">Where did it come from?</label>
+      <select id="source">
+        <option value="whatsapp_forward">WhatsApp forward</option>
+        <option value="voice_note_transcript">Voice note (typed / described)</option>
+        <option value="share_to_check">Shared to check</option>
+        <option value="paste">Paste / describe a call</option>
+      </select>
+    </div>
+    <div class="grow">
+      <label for="lang">Dictation language (if you speak instead of typing)</label>
+      <select id="lang">
+        <option value="en">English</option>
+        <option value="en-IN">English (India)</option>
+        <option value="ta-IN">Tamil</option>
+        <option value="hi-IN">Hindi</option>
+      </select>
+    </div>
+  </div>
+
+  <details id="micDetails">
+    <summary>Speak instead of typing (microphone)</summary>
+    <label class="check"><input type="checkbox" id="micConsent">
+      <span><strong>Mic consent:</strong> I understand dictation uses my browser’s speech recognition, which may send
+      audio to the browser vendor’s servers for transcription. RakshaVaani itself stores no audio.
+      Typing or pasting works without the mic.</span></label>
+    <button id="mic" type="button" disabled>Start dictating</button>
+    <span id="micStatus" class="muted" role="status"></span>
+  </details>
+
+  <fieldset>
+    <legend><strong>Has anything already happened?</strong></legend>
+    <label class="check"><input type="checkbox" id="moneySent">
+      <span>Money already sent <span class="muted">— the result will put bank-freeze and reporting steps first</span></span></label>
+    <label class="check"><input type="checkbox" id="otpShared">
+      <span>OTP / PIN already shared <span class="muted">— the result will put changing passwords and freezing first</span></span></label>
+    <label class="check"><input type="checkbox" id="saveHistory">
+      <span>Save this check to history <span class="muted">(off by default; only score and pattern types are
+      saved, never the message text)</span></span></label>
+  </fieldset>
+
+  <p class="muted" id="codeWordLine" hidden></p>
+  <button id="analyzeBtn" class="primary" type="button">Check before paying</button>
+  <p class="muted" id="analyzeStatus" role="status" aria-live="polite"></p>
+  <p class="muted">Checking sends the text you pasted to the RakshaVaani checking service for
+    pattern analysis. It is not saved unless you tick the history box above, and then only as
+    metadata. The family <a href="/family">code word</a> is checked on this device only —
+    only its matched / did-not-match status can accompany a check.</p>
+</section>

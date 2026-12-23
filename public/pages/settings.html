@@ -1,0 +1,61 @@
+<p class="eyebrow">Settings</p>
+<h1>Settings &amp; privacy controls</h1>
+<p class="lede">Text size, what is kept on this device, and operator access.
+RakshaVaani works without an account — there are no user accounts yet.</p>
+
+<section class="card" aria-labelledby="displayTitle">
+  <h2 id="displayTitle">Display</h2>
+  <label class="check"><input type="checkbox" id="largeTextToggle">
+    <span><strong>Bigger text</strong> <span class="muted">— larger type across every page,
+    remembered on this device</span></span></label>
+  <p class="muted">Dark mode and reduced motion follow your device settings automatically.</p>
+</section>
+
+<section class="card" aria-labelledby="deviceTitle">
+  <h2 id="deviceTitle">On this device</h2>
+  <ul>
+    <li id="codeWordState">Family code word: checking…</li>
+    <li id="guideState">1-minute guide: checking…</li>
+    <li id="installState">Install prompt: checking…</li>
+    <li>Latest result: kept in this browser tab only, cleared when the tab closes.</li>
+  </ul>
+  <div class="row">
+    <button id="clearResultBtn" type="button">Clear latest result from this tab</button>
+    <button id="resetGuideBtn" type="button">Show the guide again</button>
+    <button id="resetInstallBtn" type="button">Reset install prompt</button>
+    <a class="btnlink" href="/family">Manage family code word</a>
+  </div>
+  <p class="muted" id="deviceStatus" role="status" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-labelledby="historyTitle">
+  <h2 id="historyTitle">Saved history</h2>
+  <p class="muted" id="histStats">Loading…</p>
+  <p>History is off by default and metadata only. Review or wipe it any time.</p>
+  <div class="row">
+    <a class="btnlink" href="/history">Open history</a>
+    <button id="histClear" type="button">Clear saved history</button>
+    <span class="muted" id="histStatus" role="status" aria-live="polite"></span>
+  </div>
+  <div class="empty" id="histEmpty" hidden><strong>No saved checks</strong>
+    Nothing is stored unless you opt in per check.</div>
+  <ul class="hist" id="history" hidden></ul>
+</section>
+
+<section class="card" id="account" aria-labelledby="accountTitle">
+  <h2 id="accountTitle">Account &amp; sign-in</h2>
+  <p><span class="pill" id="sessionPill">Checking session…</span></p>
+  <p id="sessionText" class="muted">RakshaVaani works without an account. There are no user accounts
+    yet, and we will not pretend otherwise: checks, history and the code word all work on this device /
+    this deployment without signing up.</p>
+  <details id="tokenDetails">
+    <summary>Operator access token (only if whoever runs this server gave you one)</summary>
+    <p class="muted">Some deployments protect the checking service with a shared token. If you were given
+      one, paste it here — it is kept only for this browser tab session and sent as a bearer token.
+      This is an access stub for operators, not a personal account or password.</p>
+    <label for="apiToken">Access token</label>
+    <input type="password" id="apiToken" autocomplete="off" placeholder="Paste token if you were given one">
+    <div class="row"><button id="tokenSave" type="button">Use this token &amp; re-check session</button>
+    <button id="tokenClear" type="button">Remove token</button></div>
+  </details>
+</section>

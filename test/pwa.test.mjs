@@ -1,7 +1,7 @@
-// PWA upgrade (2.0.0): installable manifest + PNG/maskable icons, offline
-// shell service worker (API network-only, never caches check payloads or
-// history), install prompt + iOS guidance, app-shell navigation
-// (Home/Check/History/Family/Help), share-to-check, international copy.
+// PWA (3.0.0 multi-page): installable manifest + PNG/maskable icons, offline
+// shell service worker precaching every page route (API network-only, never
+// caches check payloads or history), install prompt + iOS guidance,
+// share-to-check into /check, international copy.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -22,11 +22,11 @@ before(async () => {
 });
 after(() => server.close());
 
-test('version bumped consistently to 2.0.0', async () => {
-  assert.equal(VERSION, '2.0.0');
+test('version bumped consistently to 3.0.0', async () => {
+  assert.equal(VERSION, '3.0.0');
   assert.equal(pkg.version, VERSION);
   const health = await (await fetch(base + '/api/health')).json();
-  assert.equal(health.version, '2.0.0');
+  assert.equal(health.version, '3.0.0');
 });
 
 test('manifest: installable, icons, shortcuts, share target', async () => {
@@ -43,7 +43,9 @@ test('manifest: installable, icons, shortcuts, share target', async () => {
   assert.ok(sizes.includes('512x512:any'));
   assert.ok(sizes.includes('512x512:maskable'));
   for (const icon of m.icons) assert.ok(!/^https?:/.test(icon.src), 'no external CDN icons');
-  assert.deepEqual(m.shortcuts.map((s) => s.url), ['/#check', '/#family', '/#help']);
+  assert.equal(m.start_url, '/dashboard?source=pwa');
+  assert.deepEqual(m.shortcuts.map((s) => s.url), ['/check', '/dashboard', '/family', '/help']);
+  assert.equal(m.share_target.action, '/check');
   assert.equal(m.share_target.method, 'GET');
   assert.equal(m.share_target.params.text, 'shared_text');
 });
@@ -69,9 +71,12 @@ test('service worker: offline shell, API network-only, never caches payloads', a
   assert.equal(res.headers.get('service-worker-allowed'), '/');
   const sw = await res.text();
   assert.match(sw, /rakshavaani-shell-v\$\{VERSION\}/);
-  assert.match(sw, /const VERSION = '2\.0\.0'/);
-  for (const asset of ['/index.html', '/offline.html', '/manifest.webmanifest',
-    '/icons/icon-192.png', '/icons/icon-512.png']) assert.ok(sw.includes(asset), asset);
+  assert.match(sw, /const VERSION = '3\.0\.0'/);
+  for (const asset of ['/', '/dashboard', '/check', '/result', '/history', '/family',
+    '/help', '/settings', '/install', '/about', '/offline', '/assets/app.css',
+    '/assets/app.js', '/manifest.webmanifest',
+    '/icons/icon-192.png', '/icons/icon-512.png']) assert.ok(sw.includes(`'${asset}'`), asset);
+  assert.doesNotMatch(sw, /index\.html|offline\.html/);
   // Sensitive paths bypass every cache.
   assert.match(sw, /url\.pathname\.startsWith\('\/api\/'\)/);
   assert.match(sw, /request\.method !== 'GET'/);
@@ -83,7 +88,7 @@ test('service worker: offline shell, API network-only, never caches payloads', a
 });
 
 test('offline page: emergency guidance, no verdict guessing', async () => {
-  const res = await fetch(base + '/offline.html');
+  const res = await fetch(base + '/offline');
   assert.equal(res.status, 200);
   const html = await res.text();
   assert.match(html, /You are offline/);
@@ -92,30 +97,42 @@ test('offline page: emergency guidance, no verdict guessing', async () => {
   assert.match(html, /local emergency number/);
 });
 
-test('app shell: Home/Check/History/Family/Help navigation + install UI', async () => {
-  const html = await (await fetch(base + '/')).text();
-  for (const view of ['home', 'check', 'history', 'family', 'help']) {
-    assert.match(html, new RegExp(`data-view="${view}"`), view);
-    assert.match(html, new RegExp(`data-nav="${view}"`), view);
+test('app shell: multi-page navigation + install UI', async () => {
+  const home = await (await fetch(base + '/')).text();
+  const install = await (await fetch(base + '/install')).text();
+  const appJs = await (await fetch(base + '/assets/app.js')).text();
+  for (const nav of ['home', 'dashboard', 'check', 'result', 'history', 'family',
+    'help', 'settings', 'install', 'about']) {
+    assert.match(home, new RegExp(`data-nav="${nav}"`), nav);
   }
-  assert.match(html, /class="bottomnav" aria-label="App"/);
-  assert.match(html, /aria-current/);
-  assert.match(html, /beforeinstallprompt/);
-  assert.match(html, /id="installBtn"/);
-  assert.match(html, /Add to Home Screen/); // iOS instructions
-  assert.match(html, /appinstalled/);
-  assert.match(html, /display-mode: standalone/);
-  assert.match(html, /navigator\.serviceWorker\.register\('\/sw\.js'/);
-  assert.match(html, /id="updateBanner"/);
-  assert.match(html, /shared_text/); // share-to-check
-  assert.match(html, /apple-touch-icon/);
-  assert.match(html, /mobile-web-app-capable/);
-  // Existing features still present in the shell.
-  for (const s of ['Check before paying', 'Family alert: let a trusted person help',
-    'Family code word (on this device only)', 'Your checks', 'Call 1930',
-    'risk patterns detected', 'risk patterns not detected', 'practice simulation']) {
-    assert.ok(html.includes(s), s);
+  assert.match(home, /class="bottomnav" aria-label="App"/);
+  assert.match(home, /aria-label="App modules"/); // desktop sidebar
+  assert.match(home, /data-nav="home" aria-current="page"/);
+  assert.match(install, /data-nav="install" aria-current="page"/);
+  assert.match(appJs, /beforeinstallprompt/);
+  assert.match(install, /id="installBtn"/);
+  assert.match(install, /Add to Home Screen/); // iOS instructions
+  assert.match(appJs, /appinstalled/);
+  assert.match(appJs, /display-mode: standalone/);
+  assert.match(appJs, /navigator\.serviceWorker\.register\('\/sw\.js'/);
+  assert.match(home, /id="updateBanner"/);
+  const checkJs = await (await fetch(base + '/assets/check.js')).text();
+  assert.match(checkJs, /shared_text/); // share-to-check into /check
+  assert.match(home, /apple-touch-icon/);
+  assert.match(home, /mobile-web-app-capable/);
+  // Existing features live on their own pages now.
+  const pages = {
+    '/check': 'Check before paying',
+    '/family': 'Family code word (on this device only)',
+    '/dashboard': 'Your protection at a glance',
+    '/help': 'Money or a code already went?',
+  };
+  for (const [route, marker] of Object.entries(pages)) {
+    assert.ok((await (await fetch(base + route)).text()).includes(marker), route);
   }
+  assert.ok(home.includes('Call 1930'));
+  assert.ok(home.includes('risk patterns detected'));
+  assert.ok(home.includes('risk patterns not detected'));
 });
 
 test('international copy: no local-only framing in UI', async () => {
