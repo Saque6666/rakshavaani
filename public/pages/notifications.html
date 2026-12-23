@@ -1,0 +1,19 @@
+<p class="eyebrow">You</p>
+<h1>Notifications</h1>
+<p class="lede">On-device notices from your own activity — check results and reminders you
+opt into. Nothing here is sent to a server, and no message text is kept.</p>
+
+<section class="card" aria-labelledby="notifTitle">
+<h2 id="notifTitle" class="visually-hidden">Your notifications</h2>
+<div class="row">
+  <button id="notifMarkRead" type="button">Mark all as read</button>
+  <button id="notifClear" type="button">Clear all</button>
+  <a class="btnlink" href="/settings">Notification preferences</a>
+  <span class="muted" id="notifStatus" role="status" aria-live="polite"></span>
+</div>
+<div class="empty" id="notifEmpty"><strong>No notifications yet</strong>
+When you check a message on this device, a short notice (verdict and score only,
+never message text) will appear here.
+<div><a class="btnlink primary" href="/check">Check a message</a></div></div>
+<ul class="notif-list" id="notifList"></ul>
+</section>

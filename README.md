@@ -44,7 +44,29 @@ RAKSHAVAANI_TOKEN=<long-random-token> HOST=0.0.0.0 npm start
 # clients then send:  Authorization: Bearer <token>
 ```
 
-## Multi-page application (3.0.0)
+## Brand & product shell (4.0.0)
+
+- **Logo:** protective outline + cream pause bars (“pause before you pay”) +
+  gold voice arcs (*vaani* = voice; *raksha* = protection) on a maroon
+  gradient. Source: `public/icon.svg`; PWA/favicon PNGs regenerated from the
+  same mark by `scripts/generate-icons.py` (Pillow, dev-only).
+- **Design tokens** in `public/assets/app.css`: maroon `#7f1d1d` / deep
+  `#450a0a`, gold `#f59e0b`, cream `#fffaf3`, system type stack (no webfont
+  download — works offline), shared cards/buttons/inputs/badges/shadows,
+  light + dark (system / light / dark choice in Settings), bigger-text mode.
+- **App shell:** branded header (logo + wordmark, main nav, notifications
+  bell with panel + unread badge, avatar/profile menu, Call 1930), desktop
+  sidebar, mobile bottom nav, and a full footer (Product / Support /
+  Company & legal, GitHub + social placeholders, © 2026 RakshaVaani ·
+  Mohammed Saque N).
+- **First-run onboarding:** 3 welcome steps on Home/Dashboard, dismissible,
+  remembered on-device; toasts and confirm dialogs replace raw alerts.
+- **Honest by design:** no fake users/stats/testimonials; the profile is a
+  local on-device profile (no accounts yet); the family alert is a labelled
+  practice simulation; Contact prepares a GitHub issue instead of pretending
+  a form backend exists.
+
+## Multi-page application (4.0.0)
 
 RakshaVaani is a complete multi-page app — each module is its own page with a
 clean URL, its own view file in `public/pages/`, and (where needed) its own
@@ -66,12 +88,17 @@ WhatsApp safety settings, fintech dashboard-first structure) are in
 | `/help` | Help — freeze/report guidance, 1-minute guide, FAQ |
 | `/settings` | Settings — text size, privacy controls, operator access |
 | `/install` | Install — PWA install, shortcuts, share-to-check |
-| `/about` | About — what it does / does not do |
+| `/about` | About — what it does / does not do, the name and maker |
+| `/privacy` | Privacy Policy — what is stored, where, your controls |
+| `/terms` | Terms of Use — guidance, not a guarantee |
+| `/contact` | Contact — prepares a GitHub issue / copyable message (no form backend yet) |
+| `/profile` | Local profile on this device (no account, no sign-in) |
+| `/notifications` | On-device check notices (verdict/score only, never message text) |
 | `/offline` | Offline emergency steps (never a guessed verdict) |
 
 Aliases redirect to canonical routes (`/index.html`→`/`,
 `/offline.html`→`/offline`, `/check/result`→`/result`, trailing slashes,
-legacy `#check`-style hashes). The check → result handoff uses
+legacy `#check`-style hashes, `/account`+`/login`→`/profile`). The check → result handoff uses
 `sessionStorage` (this tab only) — message text never appears in a URL, in
 history, or in the offline cache. All `/api/*` endpoints are unchanged.
 
@@ -270,7 +297,7 @@ curl localhost:4174/api/samples                                 # sample forward
   `/manifest.webmanifest`, `/robots.txt`, `HEAD` support); view/partial
   sources and everything else 404.
 
-## Installable PWA (3.0.0, multi-page)
+## Installable PWA (4.0.0, multi-page)
 
 RakshaVaani is now a proper installable web app for use anywhere in the
 world — no app-store download, no account, no external CDN assets:
@@ -357,3 +384,27 @@ pause before paying.
   on-device / vernacular ASR for voice notes.
 - Guidance is advisory — it cannot freeze an account or file the 1930 report.
 - More languages (Telugu/Kannada/Bengali/Marathi) fit the same taxonomy.
+
+## Deploy
+
+Live: https://rakshavaani.vercel.app — Vercel auto-deploys on push to
+`master` (GitHub: https://github.com/Saque6666/rakshavaani). Verify after a
+push: `curl https://rakshavaani.vercel.app/api/health` should report the new
+version, and `/`, `/dashboard`, `/check`, `/privacy`, `/terms`, `/contact`,
+`/settings`, `/profile`, `/notifications`, `/help`, `/about` should return 200.
+
+## Honest limitations
+
+- **No real accounts/auth yet** — profile, preferences and notifications are
+  local to the browser; the operator token is an access stub, not sign-in.
+- **Family alert is a practice simulation** — no real protector message is
+  sent; a production version needs protector opt-in and a messaging provider.
+- **No database** — saved history is a metadata-only local log (30-day TTL)
+  on the deployment; it is not per-user.
+- **Detection is pattern-based** (explainable, deterministic) across
+  English/Tamil/Hindi/Tanglish/Hinglish — new fraud wording may not match.
+  “Risk patterns not detected” never proves a message is genuine.
+- **No contact backend / published support email yet** — Contact routes to
+  GitHub issues or copy-to-mail.
+
+© 2026 RakshaVaani · Mohammed Saque N.

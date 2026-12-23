@@ -16,7 +16,8 @@
 // Pages (multi-page app, clean URLs, separate view files in public/pages/,
 // shared layout in public/partials/layout.html, shared CSS/JS in
 // public/assets/): / /dashboard /check /result /history /family /help
-// /settings /install /about /offline (+ /check/result → /result,
+// /settings /install /about /privacy /terms /contact /profile
+// /notifications /offline (+ /check/result → /result,
 // /index.html → /, /offline.html → /offline, trailing-slash redirects).
 // API:
 //   GET    /api/health
@@ -63,6 +64,9 @@ const STATIC_FILES = {
   '/assets/help.js': { file: 'assets/help.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
   '/assets/settings.js': { file: 'assets/settings.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
   '/assets/offline.js': { file: 'assets/offline.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/profile.js': { file: 'assets/profile.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/notifications.js': { file: 'assets/notifications.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
+  '/assets/contact.js': { file: 'assets/contact.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=86400' },
 };
 // Multi-page routes: one view file per module, rendered into the shared
 // layout with the matching nav item marked aria-current="page".
@@ -97,6 +101,21 @@ export const PAGE_ROUTES = {
   '/about': { file: 'pages/about.html', nav: 'about',
     title: 'About — RakshaVaani',
     description: 'What RakshaVaani does and does not do: an explainable pre-payment circuit-breaker for English, Tamil, Hindi, Tanglish and Hinglish messages.' },
+  '/privacy': { file: 'pages/privacy.html', nav: 'privacy',
+    title: 'Privacy Policy — RakshaVaani',
+    description: 'RakshaVaani privacy: you choose what to forward, history is off by default and metadata-only, the family code word never leaves your device, no accounts.' },
+  '/terms': { file: 'pages/terms.html', nav: 'terms',
+    title: 'Terms of Use — RakshaVaani',
+    description: 'RakshaVaani terms: guidance, not a guarantee. Risk patterns not detected never proves a message is genuine — pause before you pay.' },
+  '/contact': { file: 'pages/contact.html', nav: 'contact', script: '/assets/contact.js',
+    title: 'Contact — RakshaVaani',
+    description: 'Contact RakshaVaani: questions, fraud patterns to add, bug reports — via the public GitHub project.' },
+  '/profile': { file: 'pages/profile.html', nav: 'profile', script: '/assets/profile.js',
+    title: 'Your profile — RakshaVaani',
+    description: 'Your local RakshaVaani profile on this device. No account, no sign-in — name and role stay on this device.' },
+  '/notifications': { file: 'pages/notifications.html', nav: 'notifications', script: '/assets/notifications.js',
+    title: 'Notifications — RakshaVaani',
+    description: 'On-device RakshaVaani notifications: check verdicts and scores only, never message text.' },
   '/offline': { file: 'pages/offline.html', nav: 'help', script: '/assets/offline.js',
     title: 'You are offline — RakshaVaani',
     description: 'Offline emergency steps. RakshaVaani never guesses a verdict offline — pause before you pay.' },
@@ -105,7 +124,8 @@ export const PAGE_ROUTES = {
 const REDIRECTS = {
   '/index.html': '/', '/home': '/', '/offline.html': '/offline',
   '/check/result': '/result', '/guide': '/help', '/codeword': '/family',
-  '/account': '/settings',
+  '/account': '/profile', '/login': '/profile', '/signup': '/profile',
+  '/legal': '/terms',
 };
 const KNOWN_ROUTES = {
   '/api/health': ['GET'], '/api/session': ['GET'], '/api/samples': ['GET'],
@@ -113,7 +133,7 @@ const KNOWN_ROUTES = {
   '/api/family-alert/simulate': ['POST'], '/api/codeword/check': ['POST'],
   '/api/guidance': ['GET'], '/api/history': ['GET', 'DELETE'],
 };
-export const VERSION = '3.0.0';
+export const VERSION = '4.0.0';
 export const PORT = Number(process.env.PORT || 4174);
 export const HOST = process.env.HOST || '127.0.0.1'; // localhost by default
 export const history = new HistoryLog(

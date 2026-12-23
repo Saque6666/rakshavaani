@@ -142,6 +142,9 @@ function recordVisit(result) {
     if (result.verdict === 'risk_patterns_detected') v.detected++; else v.notDetected++;
     v.lastScore = result.score;
     sessionStorage.setItem('rakshavaani.visit', JSON.stringify(v));
+    addNotification(result.verdict === 'risk_patterns_detected'
+      ? 'Risk patterns detected' : 'Risk patterns not detected',
+      `Score ${result.score}/100 (${result.level}). Pause before you pay and check with family first.`, '/result');
     return v;
   } catch { return null; }
 }
@@ -189,6 +192,9 @@ async function loadHistoryInto({ limit = 20 } = {}) {
 window.RV = { $, esc, api, apiOrError, showError, hideError, setBusy, applyTextSize, setTextSize,
   saveLastCheck, loadLastCheck, clearLastCheck, recordVisit, loadVisit,
   codeWordStatus, setCodeWordStatus, loadHistoryInto };
+Object.assign(window.RV, { toast, confirmAction, loadProfile, saveProfile, initials,
+  refreshProfileUI, loadNotifications, saveNotifications, addNotification, refreshBell,
+  applyTheme, setTheme, loadPrefs, savePrefs, exportLocalData, deleteLocalData });
 
 // ---------- install prompt (beforeinstallprompt + iOS guidance) ----------
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches
@@ -271,3 +277,196 @@ if ('serviceWorker' in navigator) {
     } catch { /* offline shell is an enhancement; the app still works online */ }
   });
 }
+
+// ---------- product shell: theme, local profile, notifications, menus,
+// onboarding, toasts, confirm dialog (all on-device, no account) ----------
+function loadPrefs() {
+  try { return JSON.parse(localStorage.getItem('rakshavaani.prefs') || '{}'); } catch { return {}; }
+}
+function savePrefs(patch) {
+  const next = { ...loadPrefs(), ...patch };
+  try { localStorage.setItem('rakshavaani.prefs', JSON.stringify(next)); } catch { /* ignore */ }
+  return next;
+}
+function applyTheme() {
+  const theme = loadPrefs().theme || 'system';
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  document.querySelectorAll('input[name="themeChoice"]').forEach((r) => { r.checked = r.value === theme; });
+  return theme;
+}
+function setTheme(theme) { savePrefs({ theme }); applyTheme(); }
+applyTheme();
+
+function loadProfile() {
+  try { return JSON.parse(localStorage.getItem('rakshavaani.profile') || '{}'); } catch { return {}; }
+}
+function saveProfile(p) {
+  try { localStorage.setItem('rakshavaani.profile', JSON.stringify(p)); } catch { /* ignore */ }
+  return p;
+}
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'G';
+  return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+}
+function refreshProfileUI() {
+  const p = loadProfile();
+  if ($('avatarInitials')) $('avatarInitials').textContent = initials(p.name);
+  if ($('menuProfileName')) $('menuProfileName').textContent = p.name || 'Guest on this device';
+}
+refreshProfileUI();
+
+function loadNotifications() {
+  try { return JSON.parse(localStorage.getItem('rakshavaani.notifications') || '[]'); } catch { return []; }
+}
+function saveNotifications(list) {
+  try { localStorage.setItem('rakshavaani.notifications', JSON.stringify(list.slice(0, 50))); } catch { /* ignore */ }
+  refreshBell();
+}
+function addNotification(title, body, href) {
+  if (loadPrefs().notifyChecks === false) return null;
+  const item = { id: Date.now(), title, body, href: href || null,
+    at: new Date().toISOString(), read: false };
+  saveNotifications([item, ...loadNotifications()]);
+  return item;
+}
+function refreshBell() {
+  const list = loadNotifications();
+  const unread = list.filter((n) => !n.read).length;
+  for (const id of ['bellBadge', 'sideBellBadge']) {
+    if ($(id)) { $(id).hidden = unread === 0; $(id).textContent = unread > 9 ? '9+' : String(unread); }
+  }
+  if ($('bellBtn')) $('bellBtn').setAttribute('aria-label',
+    unread ? `Notifications, ${unread} unread` : 'Notifications');
+  if ($('bellList')) {
+    $('bellList').innerHTML = list.length ? list.slice(0, 5).map((n) =>
+      `<a class="menu-item${n.read ? '' : ' unread'}" href="${esc(n.href || '/notifications')}">
+       <strong>${esc(n.title)}</strong><span>${esc(n.body)}</span></a>`).join('')
+      : '<p class="menu-empty">No notifications yet. Check results on this device will appear here.</p>';
+  }
+}
+refreshBell();
+
+// Header menus (bell + avatar): toggle, outside-click and Escape close.
+function wireMenu(btnId, panelId) {
+  const btn = $(btnId), panel = $(panelId);
+  if (!btn || !panel) return;
+  btn.onclick = (ev) => {
+    ev.stopPropagation();
+    const open = panel.hidden;
+    document.querySelectorAll('.menu-panel').forEach((p) => { p.hidden = true; });
+    document.querySelectorAll('[aria-haspopup="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open && btnId === 'bellBtn') refreshBell();
+  };
+  panel.addEventListener('click', (ev) => ev.stopPropagation());
+}
+wireMenu('bellBtn', 'bellPanel');
+wireMenu('avatarBtn', 'avatarPanel');
+document.addEventListener('click', () => {
+  document.querySelectorAll('.menu-panel').forEach((p) => { p.hidden = true; });
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  document.querySelectorAll('.menu-panel').forEach((p) => { p.hidden = true; });
+  document.querySelectorAll('[aria-haspopup="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+});
+
+// Toasts.
+function toast(message) {
+  const region = $('toastRegion');
+  if (!region) return;
+  const el = document.createElement('div');
+  el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = message;
+  region.appendChild(el);
+  setTimeout(() => el.classList.add('show'), 10);
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 4200);
+}
+
+// Confirm dialog (falls back to window.confirm where <dialog> is missing).
+function confirmAction(title, text, okLabel = 'Confirm') {
+  const dlg = $('confirmDialog');
+  if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(window.confirm(text));
+  $('confirmTitle').textContent = title;
+  $('confirmText').textContent = text;
+  $('confirmOk').textContent = okLabel;
+  return new Promise((resolve) => {
+    const done = (v) => { dlg.close(); resolve(v); };
+    $('confirmOk').onclick = () => done(true);
+    $('confirmCancel').onclick = () => done(false);
+    dlg.oncancel = () => resolve(false);
+    dlg.showModal();
+  });
+}
+
+// Data export / delete (on-device data only; history metadata via API).
+async function exportLocalData() {
+  let history = null;
+  try { const { res, body } = await api('/api/history?limit=200'); if (res.ok) history = body; } catch { /* offline */ }
+  const data = { exportedAt: new Date().toISOString(), product: 'RakshaVaani',
+    profile: loadProfile(), preferences: loadPrefs(),
+    notifications: loadNotifications(), savedHistoryMetadata: history,
+    note: 'On-device export. The family code word itself is never stored or exported.' };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rakshavaani-my-data.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return data;
+}
+function deleteLocalData() {
+  const keys = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('rakshavaani.')) keys.push(k);
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+    sessionStorage.removeItem('rakshavaani.lastCheck');
+    sessionStorage.removeItem('rakshavaani.visit');
+    sessionStorage.removeItem('rakshavaani.codeWordStatus');
+  } catch { /* ignore */ }
+  applyTextSize(); applyTheme(); refreshProfileUI(); refreshBell();
+  return keys.length;
+}
+
+// First-run onboarding: welcome steps, dismissible, remembered on device.
+const ONBOARD_STEPS = [
+  ['Welcome to RakshaVaani', 'Got a message asking for money or a one-time code? Forward or paste it here first — RakshaVaani looks for known fraud patterns before you pay, wherever you are.'],
+  ['You choose what to share', 'RakshaVaani does not read your chats and does not listen to calls. Verdicts say “risk patterns detected” or “risk patterns not detected”, with the exact evidence highlighted. Not detected never proves a message is genuine.'],
+  ['Bring family in early', 'Agree a family code word in person, practise the protector alert (verdict only, never message text), and remember: if they say “don’t tell anyone”, tell family first.'],
+];
+(function onboarding() {
+  const dlg = $('onboardDialog');
+  if (!dlg || typeof dlg.showModal !== 'function') return;
+  let done = false;
+  try { done = localStorage.getItem('rakshavaani.onboarded') === '1'; } catch { /* ignore */ }
+  const route = document.body.dataset.route;
+  if (done || !['/', '/dashboard'].includes(route)) return;
+  let step = 0;
+  const render = () => {
+    $('onboardStepLabel').textContent = `Welcome · Step ${step + 1} of ${ONBOARD_STEPS.length}`;
+    $('onboardTitle').textContent = ONBOARD_STEPS[step][0];
+    $('onboardBody').innerHTML = `<p>${esc(ONBOARD_STEPS[step][1])}</p>`;
+    $('onboardDots').innerHTML = ONBOARD_STEPS.map((_, i) =>
+      `<li${i === step ? ' aria-current="step"' : ''}></li>`).join('');
+    $('onboardBack').hidden = step === 0;
+    $('onboardNext').textContent = step === ONBOARD_STEPS.length - 1 ? 'Start checking' : 'Next';
+  };
+  const finish = (goCheck) => {
+    try { localStorage.setItem('rakshavaani.onboarded', '1'); } catch { /* ignore */ }
+    dlg.close();
+    if (goCheck) location.href = '/check';
+  };
+  $('onboardNext').onclick = () => { if (step < ONBOARD_STEPS.length - 1) { step++; render(); } else finish(true); };
+  $('onboardBack').onclick = () => { if (step > 0) { step--; render(); } };
+  $('onboardSkip').onclick = () => finish(false);
+  dlg.addEventListener('cancel', () => {
+    try { localStorage.setItem('rakshavaani.onboarded', '1'); } catch { /* ignore */ }
+  });
+  render();
+  setTimeout(() => { try { dlg.showModal(); } catch { /* already open */ } }, 350);
+})();

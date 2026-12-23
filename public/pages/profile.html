@@ -1,0 +1,49 @@
+<p class="eyebrow">You</p>
+<h1>Your profile</h1>
+<p class="lede">A local profile on this device only — there are no user accounts and no sign-in yet.
+Your name and role personalise this device and nothing leaves it.</p>
+
+<section class="card profile-head" aria-labelledby="profileNameTitle">
+  <span class="avatar-large" id="profileAvatar" aria-hidden="true">G</span>
+  <div><h2 id="profileNameTitle">Guest</h2>
+  <p class="muted" id="profileRoleLine">Local profile · this device only</p>
+  <p><span class="pill">No account</span> <span class="pill">On-device only</span></p></div>
+</section>
+
+<section class="card" aria-labelledby="editTitle">
+<h2 id="editTitle">Edit local profile</h2>
+<label for="profileName">Display name</label>
+<input type="text" id="profileName" autocomplete="name" maxlength="60" placeholder="e.g. your first name">
+<label for="profileRole">I mainly use RakshaVaani as…</label>
+<select id="profileRole">
+  <option value="protected">Someone checking messages for myself</option>
+  <option value="protector">A family protector helping someone else</option>
+  <option value="both">Both</option>
+</select>
+<label for="profileLang">Preferred language for guidance</label>
+<select id="profileLang">
+  <option value="en">English</option><option value="ta">Tamil</option>
+  <option value="hi">Hindi</option><option value="tanglish">Tanglish</option>
+  <option value="hinglish">Hinglish</option>
+</select>
+<p class="muted">Detection already covers English, Tamil, Hindi, Tanglish and Hinglish;
+this preference is remembered on this device for future guidance.</p>
+<div class="row"><button id="profileSave" type="button" class="btn-primary">Save on this device</button>
+<button id="profileClear" type="button">Remove local profile</button>
+<span class="muted" id="profileStatus" role="status" aria-live="polite"></span></div>
+</section>
+
+<section class="card" aria-labelledby="activityTitle">
+<h2 id="activityTitle">On this device</h2>
+<div class="stats">
+  <div class="stat"><span class="num" id="profileVisitTotal">0</span><span class="lbl">checks this visit</span></div>
+  <div class="stat"><span class="num" id="profileVisitDetected">0</span><span class="lbl">risk patterns detected</span></div>
+  <div class="stat"><span class="num" id="profileUnread">0</span><span class="lbl">unread notifications</span></div>
+  <div class="stat"><span class="num" id="profileCodeWord">—</span><span class="lbl">family code word</span></div>
+</div>
+<div class="row">
+<a class="btnlink primary" href="/check">Check a message</a>
+<a class="btnlink" href="/notifications">Notifications</a>
+<a class="btnlink" href="/settings">Settings &amp; privacy</a>
+<a class="btnlink" href="/family">Family protection</a>
+</div></section>

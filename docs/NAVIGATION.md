@@ -1,4 +1,4 @@
-# Navigation design notes (3.0.0 multi-page rebuild)
+# Navigation design notes (4.0.0 multi-page rebuild)
 
 RakshaVaani used to be one HTML page with hash-switched views. It is now a
 complete multi-page application: every module has its own clean URL, view

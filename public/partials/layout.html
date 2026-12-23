@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="{{DESCRIPTION}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RakshaVaani">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:image" content="/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -11,8 +17,8 @@
 <meta name="application-name" content="RakshaVaani">
 <meta name="theme-color" content="#7f1d1d">
 <title>{{TITLE}}</title>
-<link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/assets/app.css">
@@ -21,18 +27,46 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
   <div class="topbar">
-    <a class="brand" href="/">RakshaVaani<small>Forward it. Check it. Pause before you pay.</small></a>
+    <a class="brand" href="/" aria-label="RakshaVaani home">
+      <img class="brand-mark" src="/icon.svg" alt="" width="42" height="42">
+      <span class="brand-text">Raksha<span class="brand-accent">Vaani</span><small>Forward it. Check it. Pause before you pay.</small></span>
+    </a>
     <nav class="mainnav" aria-label="Main">
       <a href="/" data-nav="home">Home</a>
       <a href="/dashboard" data-nav="dashboard">Dashboard</a>
       <a href="/check" data-nav="check">Check</a>
-      <a href="/history" data-nav="history">History</a>
       <a href="/family" data-nav="family">Family</a>
       <a href="/help" data-nav="help">Help</a>
-      <a href="/settings" data-nav="settings">Settings</a>
     </nav>
-    <button id="textSize" type="button" aria-pressed="false">Bigger text</button>
-    <a class="call1930" href="tel:1930" aria-label="Call fraud helpline 1930">Call 1930</a>
+    <div class="header-actions">
+      <button id="textSize" class="icon-btn text-btn" type="button" aria-pressed="false">Bigger text</button>
+      <div class="menu-wrap">
+        <button id="bellBtn" class="icon-btn" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a2.5 2.5 0 1 0-5 0v.7C6.6 5.4 5 7.9 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>
+          <span id="bellBadge" class="badge" hidden>0</span>
+        </button>
+        <div id="bellPanel" class="menu-panel" role="menu" aria-label="Notifications" hidden>
+          <p class="menu-title">Notifications</p>
+          <div id="bellList"><p class="menu-empty">No notifications yet. Check results on this device will appear here.</p></div>
+          <a class="menu-link" href="/notifications">See all notifications</a>
+        </div>
+      </div>
+      <div class="menu-wrap">
+        <button id="avatarBtn" class="avatar-btn" type="button" aria-label="Profile menu" aria-haspopup="true" aria-expanded="false">
+          <span id="avatarInitials" aria-hidden="true">G</span>
+        </button>
+        <div id="avatarPanel" class="menu-panel" role="menu" aria-label="Profile" hidden>
+          <p class="menu-title" id="menuProfileName">Guest on this device</p>
+          <p class="menu-sub">Local profile only — no account, no sign-in.</p>
+          <a class="menu-link" href="/profile">Profile</a>
+          <a class="menu-link" href="/notifications">Notifications</a>
+          <a class="menu-link" href="/history">History</a>
+          <a class="menu-link" href="/settings">Settings</a>
+          <a class="menu-link" href="/help">Help &amp; emergency</a>
+        </div>
+      </div>
+      <a class="call1930" href="tel:1930" aria-label="Call fraud helpline 1930">Call 1930</a>
+    </div>
   </div>
 </header>
 
@@ -48,10 +82,16 @@
       <p class="side-label">People &amp; support</p>
       <a href="/family" data-nav="family"><span aria-hidden="true">♥</span> Family</a>
       <a href="/help" data-nav="help"><span aria-hidden="true">?</span> Help &amp; emergency</a>
-      <p class="side-label">App</p>
+      <a href="/contact" data-nav="contact"><span aria-hidden="true">✉</span> Contact</a>
+      <p class="side-label">You</p>
+      <a href="/profile" data-nav="profile"><span aria-hidden="true">◉</span> Profile</a>
+      <a href="/notifications" data-nav="notifications"><span aria-hidden="true">♪</span> Notifications <span id="sideBellBadge" class="badge inline" hidden>0</span></a>
       <a href="/settings" data-nav="settings"><span aria-hidden="true">⚙</span> Settings</a>
+      <p class="side-label">App</p>
       <a href="/install" data-nav="install"><span aria-hidden="true">⬇</span> Install app</a>
       <a href="/about" data-nav="about"><span aria-hidden="true">i</span> About</a>
+      <a href="/privacy" data-nav="privacy"><span aria-hidden="true">§</span> Privacy</a>
+      <a href="/terms" data-nav="terms"><span aria-hidden="true">¶</span> Terms</a>
     </nav>
     <div class="side-note">
       <strong>Secrecy is the tell.</strong>
@@ -80,18 +120,42 @@
 {{CONTENT}}
   </main>
 
-  <footer>
-    <p><strong>What RakshaVaani cannot do:</strong> it cannot freeze an account, file a report for you,
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="/"><img class="brand-mark" src="/icon.svg" alt="" width="38" height="38">
+        <span class="brand-text">Raksha<span class="brand-accent">Vaani</span></span></a>
+        <p>Forward it. Check it. Pause before you pay. A pre-payment circuit-breaker
+        for suspicious messages and voice notes, wherever you are — detection in
+        English, Tamil, Hindi, Tanglish and Hinglish.</p>
+        <p class="social-row" aria-label="Social links">
+          <a href="https://github.com/Saque6666/rakshavaani" target="_blank" rel="noopener">GitHub</a>
+          <span class="social-placeholder" aria-label="X, coming soon">X · soon</span>
+          <span class="social-placeholder" aria-label="Instagram, coming soon">Instagram · soon</span>
+          <span class="social-placeholder" aria-label="LinkedIn, coming soon">LinkedIn · soon</span>
+          <span class="social-placeholder" aria-label="YouTube, coming soon">YouTube · soon</span>
+        </p>
+      </div>
+      <nav aria-label="Product"><h2>Product</h2>
+        <a href="/check">Check a message</a><a href="/dashboard">Dashboard</a>
+        <a href="/family">Family protection</a><a href="/history">History</a>
+        <a href="/install">Install the app</a></nav>
+      <nav aria-label="Support"><h2>Support</h2>
+        <a href="/help">Help &amp; emergency</a><a href="/contact">Contact</a>
+        <a href="/notifications">Notifications</a><a href="/settings">Settings</a>
+        <a href="/profile">Profile</a></nav>
+      <nav aria-label="Company and legal"><h2>Company &amp; legal</h2>
+        <a href="/about">About</a><a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Use</a><a href="/contact">Contact</a></nav>
+    </div>
+    <p class="footer-honest"><strong>What RakshaVaani cannot do:</strong> it cannot freeze an account, file a report for you,
     read your WhatsApp chats, or listen to calls. “Risk patterns not detected” does not prove a message
     is genuine — pause before you pay and check with family first. In an emergency call your bank’s
-    official number first, then <a href="tel:1930"><strong>1930</strong></a> in India or your local fraud helpline elsewhere.</p>
-    <p>RakshaVaani works wherever you are: detection covers English, Tamil, Hindi, Tanglish and Hinglish,
-    and the pause-before-you-pay steps apply in any country.</p>
-    <p>Privacy, in short: history is off by default and metadata-only; the family code word never leaves
-    this device; protector alerts carry the verdict only, never message text. ·
-    <a href="/check">Check</a> · <a href="/dashboard">Dashboard</a> · <a href="/family">Family</a> ·
-    <a href="/help">Help</a> · <a href="/settings">Settings</a> · <a href="/about">About</a> ·
-    <span class="muted">v{{VERSION}}</span></p>
+    official number first, then <a href="tel:1930"><strong>1930</strong></a> in India or your local fraud helpline elsewhere.
+    History is off by default and metadata-only; the family code word never leaves this device;
+    protector alerts carry the verdict only, never message text, and the family flow here is a practice simulation.</p>
+    <p class="footer-legal">© 2026 RakshaVaani · Mohammed Saque N. All rights reserved. ·
+    <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <span class="muted">v{{VERSION}}</span></p>
   </footer>
   </div>
 </div>
@@ -101,8 +165,33 @@
   <a href="/check" data-nav="check"><span class="ic" aria-hidden="true">◎</span>Check</a>
   <a href="/dashboard" data-nav="dashboard"><span class="ic" aria-hidden="true">▦</span>Dashboard</a>
   <a href="/family" data-nav="family"><span class="ic" aria-hidden="true">♥</span>Family</a>
-  <a href="/help" data-nav="help"><span class="ic" aria-hidden="true">?</span>Help</a>
+  <a href="/profile" data-nav="profile"><span class="ic" aria-hidden="true">◉</span>Profile</a>
 </nav>
+
+<dialog id="onboardDialog" class="onboard" aria-labelledby="onboardTitle">
+  <img src="/icon.svg" alt="" width="64" height="64" class="onboard-mark">
+  <p class="eyebrow" id="onboardStepLabel">Welcome · Step 1 of 3</p>
+  <h2 id="onboardTitle">Welcome to RakshaVaani</h2>
+  <div id="onboardBody"></div>
+  <ol class="wizard-dots" id="onboardDots" aria-hidden="true"></ol>
+  <div class="row onboard-actions">
+    <button id="onboardSkip" type="button">Skip</button>
+    <button id="onboardBack" type="button">Back</button>
+    <button id="onboardNext" type="button" class="btn-primary">Next</button>
+  </div>
+  <p class="muted">No account needed. This welcome is shown once on this device.</p>
+</dialog>
+
+<dialog id="confirmDialog" class="confirm" aria-labelledby="confirmTitle">
+  <h2 id="confirmTitle">Are you sure?</h2>
+  <p id="confirmText"></p>
+  <div class="row">
+    <button id="confirmCancel" type="button">Cancel</button>
+    <button id="confirmOk" type="button" class="btn-danger">Confirm</button>
+  </div>
+</dialog>
+
+<div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="false"></div>
 <script src="/assets/app.js" defer></script>
 {{PAGE_SCRIPT}}
 </body>

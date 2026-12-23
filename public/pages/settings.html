@@ -1,6 +1,6 @@
 <p class="eyebrow">Settings</p>
 <h1>Settings &amp; privacy controls</h1>
-<p class="lede">Text size, what is kept on this device, and operator access.
+<p class="lede">Profile, appearance, notifications, what is kept on this device, and operator access.
 RakshaVaani works without an account — there are no user accounts yet.</p>
 
 <section class="card" aria-labelledby="displayTitle">
@@ -8,7 +8,33 @@ RakshaVaani works without an account — there are no user accounts yet.</p>
   <label class="check"><input type="checkbox" id="largeTextToggle">
     <span><strong>Bigger text</strong> <span class="muted">— larger type across every page,
     remembered on this device</span></span></label>
-  <p class="muted">Dark mode and reduced motion follow your device settings automatically.</p>
+  <p class="muted">Theme choice is below, under Appearance; reduced motion follows your device.</p>
+</section>
+
+<section class="card" aria-labelledby="profileTitle">
+  <h2 id="profileTitle">Profile</h2>
+  <p class="muted" id="settingsProfileLine">Local profile on this device only — no account, no sign-in.</p>
+  <div class="row"><a class="btnlink" href="/profile">Edit profile</a>
+  <a class="btnlink" href="/notifications">Notifications</a></div>
+</section>
+
+<section class="card" aria-labelledby="appearanceTitle">
+  <h2 id="appearanceTitle">Appearance</h2>
+  <fieldset><legend>Theme</legend>
+    <label class="check"><input type="radio" name="themeChoice" value="system"><span>Match this device</span></label>
+    <label class="check"><input type="radio" name="themeChoice" value="light"><span>Light</span></label>
+    <label class="check"><input type="radio" name="themeChoice" value="dark"><span>Dark</span></label>
+  </fieldset>
+  <p class="muted">Reduced motion follows your device settings automatically.</p>
+</section>
+
+<section class="card" aria-labelledby="notifyTitle">
+  <h2 id="notifyTitle">Notifications</h2>
+  <label class="check"><input type="checkbox" id="notifyChecksToggle">
+    <span><strong>On-device check notices</strong> <span class="muted">— a short notice (verdict and score only,
+    never message text) in Notifications after each check on this device</span></span></label>
+  <p class="muted">RakshaVaani sends no push notifications and no email. Protector alerts are a
+  practice simulation on the <a href="/family">Family page</a> — no real alert is sent.</p>
 </section>
 
 <section class="card" aria-labelledby="deviceTitle">
@@ -40,6 +66,19 @@ RakshaVaani works without an account — there are no user accounts yet.</p>
   <div class="empty" id="histEmpty" hidden><strong>No saved checks</strong>
     Nothing is stored unless you opt in per check.</div>
   <ul class="hist" id="history" hidden></ul>
+</section>
+
+<section class="card" aria-labelledby="dataTitle">
+  <h2 id="dataTitle">Your data</h2>
+  <p>Export what RakshaVaani keeps about you on this device (local profile, preferences,
+  notifications, saved-history metadata), or delete all local data from this browser.
+  The family code word itself is never stored or exported. See the
+  <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Use</a>.</p>
+  <div class="row">
+    <button id="exportDataBtn" type="button">Export my data (JSON)</button>
+    <button id="deleteLocalBtn" type="button" class="btn-danger">Delete all local data</button>
+    <span class="muted" id="dataStatus" role="status" aria-live="polite"></span>
+  </div>
 </section>
 
 <section class="card" id="account" aria-labelledby="accountTitle">

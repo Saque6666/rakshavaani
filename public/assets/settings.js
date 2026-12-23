@@ -1,6 +1,8 @@
 'use strict';
 /* /settings — display, on-device data controls, history wipe, session stub. */
-const { $, api, apiOrError, setTextSize, applyTextSize, clearLastCheck, loadHistoryInto } = window.RV;
+const { $, api, apiOrError, setTextSize, applyTextSize, clearLastCheck, loadHistoryInto,
+  loadProfile, loadPrefs, savePrefs, applyTheme, setTheme, toast, confirmAction,
+  exportLocalData, deleteLocalData } = window.RV;
 
 applyTextSize();
 $('largeTextToggle').onchange = () => setTextSize($('largeTextToggle').checked);
@@ -39,7 +41,7 @@ $('resetInstallBtn').onclick = () => {
 };
 
 $('histClear').onclick = async () => {
-  if (!window.confirm('Clear all saved history on this machine? This cannot be undone.')) return;
+  if (!await confirmAction('Clear saved history?', 'All saved history on this deployment will be cleared. This cannot be undone.', 'Clear history')) return;
   const data = await apiOrError('/api/history', { method: 'DELETE' }, () => $('histClear').click());
   if (data) { $('histStatus').textContent = 'Saved history cleared.'; loadHistoryInto({ limit: 1 }); }
 };
@@ -85,3 +87,35 @@ $('tokenClear').onclick = () => {
   loadSession();
 };
 loadSession();
+
+// Profile summary, appearance, notifications, data controls.
+(function productSettings() {
+  const p = loadProfile();
+  $('settingsProfileLine').textContent = p.name
+    ? `Signed in locally as ${p.name} — a local profile on this device only, no account.`
+    : 'Guest on this device — add a display name on the Profile page. No account, no sign-in.';
+  applyTheme();
+  document.querySelectorAll('input[name="themeChoice"]').forEach((r) => {
+    r.onchange = () => { setTheme(r.value); toast(`Theme: ${r.value === 'system' ? 'match this device' : r.value}.`); };
+  });
+  const toggle = $('notifyChecksToggle');
+  toggle.checked = loadPrefs().notifyChecks !== false;
+  toggle.onchange = () => {
+    savePrefs({ notifyChecks: toggle.checked });
+    toast(toggle.checked ? 'On-device check notices on.' : 'On-device check notices off.');
+  };
+  $('exportDataBtn').onclick = async () => {
+    await exportLocalData();
+    $('dataStatus').textContent = 'Export downloaded as rakshavaani-my-data.json.';
+    toast('Your data export is ready.');
+  };
+  $('deleteLocalBtn').onclick = async () => {
+    if (!await confirmAction('Delete all local data?',
+      'Profile, preferences, notifications, onboarding state and the family code-word hash will be removed from this browser. Saved history on the deployment is separate — clear it above. This cannot be undone.',
+      'Delete local data')) return;
+    const n = deleteLocalData();
+    refreshDeviceState();
+    $('dataStatus').textContent = `Deleted ${n} local item(s) from this browser.`;
+    toast('Local data deleted from this browser.');
+  };
+})();

@@ -30,6 +30,11 @@ const ROUTES = [
   ['/settings', 'settings', 'Settings &amp; privacy controls'],
   ['/install', 'install', 'Install RakshaVaani like an app'],
   ['/about', 'about', 'About RakshaVaani'],
+  ['/privacy', 'privacy', 'Privacy Policy'],
+  ['/terms', 'terms', 'Terms of Use'],
+  ['/contact', 'contact', 'Contact RakshaVaani'],
+  ['/profile', 'profile', 'Your profile'],
+  ['/notifications', 'notifications', 'Notifications'],
   ['/offline', 'help', 'You are offline'],
 ];
 
@@ -88,7 +93,8 @@ test('routes: separate view files and per-page scripts exist', async () => {
 test('routes: legacy and alias URLs redirect to clean URLs', async () => {
   for (const [from, to] of [['/index.html', '/'], ['/home', '/'], ['/offline.html', '/offline'],
     ['/check/result', '/result'], ['/check/', '/check'], ['/dashboard/', '/dashboard'],
-    ['/guide', '/help'], ['/codeword', '/family'], ['/account', '/settings']]) {
+    ['/guide', '/help'], ['/codeword', '/family'], ['/account', '/profile'],
+    ['/login', '/profile'], ['/privacy/', '/privacy']]) {
     const res = await fetch(base + from, { redirect: 'manual' });
     assert.equal(res.status, 301, from);
     assert.equal(res.headers.get('location'), to, from);
@@ -117,7 +123,7 @@ test('routes: unknown page is an HTML 404; unknown API stays JSON; HEAD works', 
 
 test('routes: API endpoints still work alongside the pages', async () => {
   const health = await (await fetch(base + '/api/health')).json();
-  assert.deepEqual(health, { ok: true, service: 'rakshavaani', version: '3.0.0' });
+  assert.deepEqual(health, { ok: true, service: 'rakshavaani', version: '4.0.0' });
   const session = await (await fetch(base + '/api/session')).json();
   assert.equal(session.account, null);
   assert.ok((await (await fetch(base + '/api/samples')).json()).samples.length >= 7);

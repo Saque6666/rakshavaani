@@ -7,11 +7,12 @@
      is the empty shell for that route — results live in sessionStorage,
      never in this cache, and share-target query strings are never cached. */
 'use strict';
-const VERSION = '3.0.0';
+const VERSION = '4.0.0';
 const CACHE = `rakshavaani-shell-v${VERSION}`;
 const PAGES = [
   '/', '/dashboard', '/check', '/result', '/history', '/family',
-  '/help', '/settings', '/install', '/about', '/offline',
+  '/help', '/settings', '/install', '/about', '/privacy', '/terms',
+  '/contact', '/profile', '/notifications', '/offline',
 ];
 const SHELL = [
   ...PAGES,
@@ -19,6 +20,7 @@ const SHELL = [
   '/assets/app.css', '/assets/app.js', '/assets/check.js', '/assets/result.js',
   '/assets/dashboard.js', '/assets/history.js', '/assets/family.js',
   '/assets/help.js', '/assets/settings.js', '/assets/offline.js',
+  '/assets/profile.js', '/assets/notifications.js', '/assets/contact.js',
   '/icons/icon-192.png', '/icons/icon-512.png',
   '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png',
 ];
