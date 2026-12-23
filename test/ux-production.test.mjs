@@ -114,7 +114,7 @@ test('static assets + HEAD + manifest + robots', async () => {
   assert.match(icon.headers.get('content-type'), /image\/svg\+xml/);
   const manifest = await (await fetch(base + '/manifest.webmanifest')).json();
   assert.equal(manifest.short_name, 'RakshaVaani');
-  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.start_url, '/?source=pwa');
   assert.match(await (await fetch(base + '/robots.txt')).text(), /Disallow: \/api\//);
   assert.equal((await fetch(base + '/src/server.mjs')).status, 404); // allowlist only
   assert.equal((await fetch(base + '/../package.json')).status, 404);

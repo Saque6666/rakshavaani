@@ -1,5 +1,5 @@
 {
-  "description": "RakshaVaani \u2014 WhatsApp-forward / voice-note / share-to-check pre-payment circuit-breaker for code-mixed English/Tamil/Hindi (Tanglish/Hinglish): risk patterns detected/not detected, explainable evidence, on-device family code word, family alert loop mock, freeze/1930 guidance. Zero dependencies.",
+  "description": "RakshaVaani \u2014 installable PWA pre-payment circuit-breaker: share/paste a suspicious message or voice note, get risk patterns detected / not detected with evidence, family code word, family alert loop mock, freeze/report guidance. Works anywhere; English/Tamil/Hindi + Tanglish/Hinglish detection. Zero dependencies.",
   "engines": {
     "node": ">=18"
   },
@@ -11,5 +11,5 @@
     "test": "node --test test/*.test.mjs"
   },
   "type": "module",
-  "version": "1.2.0"
+  "version": "2.0.0"
 }

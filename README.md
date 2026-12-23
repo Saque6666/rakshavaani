@@ -235,6 +235,39 @@ curl localhost:4174/api/samples                                 # sample forward
 - Static allowlist serving (`/`, `/icon.svg`, `/manifest.webmanifest`,
   `/robots.txt`, `HEAD` support); everything else 404s.
 
+## Installable PWA (2.0.0)
+
+RakshaVaani is now a proper installable web app for use anywhere in the
+world — no app-store download, no account, no external CDN assets:
+
+- **Manifest** (`public/manifest.webmanifest`): standalone display, theme,
+  app shortcuts (Check / Family / Help) and a **Web Share Target**, so a
+  suspicious message can be shared straight into the installed app for
+  checking (the shared text is removed from the URL immediately).
+- **Icons** generated in-repo (`scripts/generate-icons.py`, Pillow):
+  192/512 PNG, 512 maskable, 180 Apple touch icon, plus the SVG icon.
+- **Service worker** (`public/sw.js`): precaches only the static app shell
+  for offline opening; navigations are network-first with the cached shell
+  and then `public/offline.html` (emergency steps, never a guessed verdict)
+  as fallbacks. **`/api/*` and all non-GET requests are network-only and
+  never cached** — check payloads, verdicts and history are never stored
+  by the service worker. Old shell caches are deleted on activation, and
+  the UI offers a refresh when a new version is ready.
+- **Install prompt**: `beforeinstallprompt` is captured into a
+  plain-language install card (dismissible, remembered on-device),
+  `appinstalled`/standalone state is detected, and iPhone/iPad users get
+  Share → Add to Home Screen instructions.
+- **App shell navigation**: Home / Check / History / Family / Help views
+  (top nav on desktop, fixed bottom nav on mobile, `aria-current`, hash
+  routing with legacy `#dashboard`/`#guide`/`#codeword` aliases). All
+  existing features keep working inside the shell: check flow, samples,
+  history, on-device code word, family-alert practice simulation,
+  freeze/1930 + local-emergency guidance, privacy defaults.
+- **International copy**: no place-specific framing in the UI; emergency
+  guidance is bank-first everywhere, with 1930/cybercrime.gov.in for India
+  and local emergency/fraud lines elsewhere. Detection still covers
+  English, Tamil, Hindi, Tanglish and Hinglish.
+
 
 ## Architecture
 
@@ -243,6 +276,10 @@ public/index.html    UI: onboarding wizard, plain-language checker, verdict +
                      evidence, dashboard/history, mock family alert loop,
                      on-device hashed code word, mic consent, session stub
 public/icon.svg      favicon/app icon; manifest.webmanifest + robots.txt
+public/sw.js         service worker: offline shell only, /api/* network-only
+public/offline.html  offline emergency guidance (no guessed verdicts)
+public/icons/        generated PNG icons (192/512/maskable/apple-touch)
+scripts/generate-icons.py  regenerates the PNG icons locally (Pillow)
 docs/AUTH-READY.md   token/session stub contract; no accounts yet, by design
 src/server.mjs       zero-dep HTTP API; localhost bind, token auth, rate limit
 src/detector.mjs     10 categories, paraphrase + semantic/script concept +
@@ -254,7 +291,7 @@ src/guidance.mjs     pause / freeze / 1930 / report action plan
 src/history.mjs      opt-in metadata-only JSONL log with 30-day expiry
 src/privacy.mjs      OTP/phone/account/UPI/email redaction
 src/demo.mjs         CLI forward simulation + mock alert + code-word demo
-test/                node:test (61 tests) — detector, paraphrase/fuzzy,
+test/                node:test (69 tests) — detector, paraphrase/fuzzy,
                      semantic/script/ASR + benign hard negatives +
                      anti-evasion, features, forward/alert, P0 security,
                      server integration

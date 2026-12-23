@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="RakshaVaani — check a suspicious WhatsApp forward, voice note or message asking for money or OTP before you pay. Verdicts say risk patterns detected or risk patterns not detected, with evidence.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="RakshaVaani — installable app to check a suspicious message, forward or voice note asking for money or a one-time code before you pay, wherever you are. Verdicts say risk patterns detected or risk patterns not detected, with evidence.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="RakshaVaani">
+<meta name="application-name" content="RakshaVaani">
 <meta name="theme-color" content="#7f1d1d">
 <title>RakshaVaani — Forward it. Check it. Pause before you pay.</title>
+<link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
   :root {
@@ -138,6 +145,31 @@
     .row button, .sample-group button { width:100%; }
     .topbar button { width:auto; }
   }
+  /* App shell (PWA): views + bottom navigation on small screens */
+  [data-view][hidden] { display:none !important; }
+  nav.mainnav a[aria-current="page"] { background:var(--accent); color:var(--accent-text); font-weight:800; }
+  .quickactions { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:16px 0; }
+  .quickactions a { background:var(--surface); border:1.5px solid var(--line); border-radius:var(--radius);
+    padding:16px; color:var(--text); text-decoration:none; min-height:48px; }
+  .quickactions a:hover { background:var(--surface2); }
+  .quickactions strong { display:block; font-size:1.05rem; margin-bottom:2px; }
+  .quickactions span { color:var(--muted); font-size:.9rem; }
+  #installCard { border:2px solid var(--accent); }
+  #updateBanner { display:none; background:var(--surface2); border:1.5px solid var(--accent);
+    border-radius:var(--radius); padding:14px 16px; margin:14px 0; }
+  nav.bottomnav { display:none; }
+  @media (max-width:720px) {
+    .quickactions { grid-template-columns:1fr; }
+    body { padding-bottom:84px; }
+    nav.bottomnav { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:30;
+      background:var(--surface); border-top:1.5px solid var(--line);
+      padding:6px 4px 10px; }
+    nav.bottomnav a { flex:1; text-align:center; color:var(--muted); text-decoration:none;
+      padding:8px 2px; border-radius:10px; min-height:52px; font-size:.82rem; font-weight:600;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+    nav.bottomnav a .ic { font-size:1.25rem; line-height:1.1; }
+    nav.bottomnav a[aria-current="page"] { background:var(--accent); color:var(--accent-text); }
+  }
 </style>
 </head>
 <body>
@@ -146,10 +178,11 @@
   <div class="topbar">
     <div class="brand">RakshaVaani<small>Forward it. Check it. Pause before you pay.</small></div>
     <nav class="mainnav" aria-label="Main">
-      <a href="#check">Check</a>
-      <a href="#family">Family alert</a>
-      <a href="#dashboard">History</a>
-      <a href="#guide">Guide</a>
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#check" data-nav="check">Check</a>
+      <a href="#history" data-nav="history">History</a>
+      <a href="#family" data-nav="family">Family</a>
+      <a href="#help" data-nav="help">Help</a>
     </nav>
     <button id="textSize" type="button" aria-pressed="false">Bigger text</button>
     <a class="call1930" href="tel:1930" aria-label="Call fraud helpline 1930">Call 1930</a>
@@ -158,6 +191,7 @@
 
 <div class="wrap">
 <main id="main">
+  <div data-view="home" id="home">
   <h1>Got a message asking for money or an OTP? Check it here first.</h1>
   <p class="lede">Paste a suspicious <strong>WhatsApp forward</strong>, type what a <strong>voice note</strong>
   or caller said, and RakshaVaani looks for known fraud patterns — in
@@ -174,8 +208,37 @@
   Tell family first, every time. Fraud helpline: <a href="tel:1930"><strong>1930</strong></a> ·
   <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></p>
 
+  <nav class="quickactions" aria-label="Quick actions">
+    <a href="#check"><strong>Check a message</strong><span>Paste, share or type a voice note before paying</span></a>
+    <a href="#family"><strong>Family protection</strong><span>Code word + protector alert practice</span></a>
+    <a href="#help"><strong>Money already sent?</strong><span>Freeze, report and recovery steps, in order</span></a>
+  </nav>
+
+  <section class="card" id="installCard" aria-labelledby="installTitle" hidden>
+    <h2 id="installTitle">Install RakshaVaani on this device</h2>
+    <p id="installText">Add RakshaVaani to your home screen so it is one tap away when a
+      suspicious message arrives — and so you can share a message straight to it for checking.
+      It works wherever you are, with no account and no app-store download.</p>
+    <div class="row">
+      <button id="installBtn" type="button" hidden>Install app</button>
+      <button id="installDismiss" type="button">Not now</button>
+      <span class="muted" id="installStatus" role="status" aria-live="polite"></span>
+    </div>
+    <p class="muted" id="iosInstall" hidden>On iPhone or iPad: tap the <strong>Share</strong> button
+      in Safari, then <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</p>
+    <p class="muted" id="genericInstall" hidden>If no install button appears, open your browser menu
+      and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.</p>
+  </section>
+  </div><!-- /home -->
+
+  <div id="updateBanner" role="status">
+    <strong>A newer version of RakshaVaani is ready.</strong>
+    <span>Refresh to update — your code word and settings stay on this device.</span>
+    <div><button id="updateRefresh" type="button">Refresh now</button>
+    <button id="updateDismiss" type="button">Later</button></div>
+  </div>
   <div id="offlineBanner" role="status">You appear to be offline. Checking needs a connection —
-  if someone is pressuring you to pay right now, hang up and call family or <a href="tel:1930">1930</a>.</div>
+  if someone is pressuring you to pay right now, hang up and call family, your bank, or <a href="tel:1930">1930</a> in India (your local emergency number elsewhere).</div>
   <div id="errorBanner" role="alert">
     <strong id="errorTitle">Something went wrong.</strong>
     <span id="errorText"></span>
@@ -184,7 +247,7 @@
   </div>
 
   <!-- Onboarding wizard -->
-  <section class="card" id="guide" aria-labelledby="guideTitle">
+  <section class="card" id="guide" data-view="help" aria-labelledby="guideTitle">
     <h2 id="guideTitle">New here? A 1-minute guide</h2>
     <div id="wizard">
       <p class="muted" id="wizardStepLabel" aria-live="polite">Step 1 of 4</p>
@@ -201,7 +264,7 @@
   </section>
 
   <!-- Check -->
-  <section class="card" id="check" aria-labelledby="checkTitle">
+  <section class="card" id="check" data-view="check" aria-labelledby="checkTitle">
     <h2 id="checkTitle">Check a forwarded message / voice note</h2>
 
     <div class="samples" aria-label="Example messages to try">
@@ -231,6 +294,7 @@
       <div class="grow">
         <label for="lang">Dictation language (if you speak instead of typing)</label>
         <select id="lang">
+          <option value="en">English</option>
           <option value="en-IN">English (India)</option>
           <option value="ta-IN">Tamil</option>
           <option value="hi-IN">Hindi</option>
@@ -264,7 +328,7 @@
   </section>
 
   <!-- Result -->
-  <section aria-labelledby="resultTitle">
+  <section aria-labelledby="resultTitle" data-view="check">
     <h2 id="resultTitle" class="visually-hidden">Result</h2>
     <div class="empty" id="resultEmpty">
       <strong>No check yet</strong>
@@ -297,7 +361,7 @@
   </section>
 
   <!-- Dashboard / history -->
-  <section class="card" id="dashboard" aria-labelledby="dashTitle">
+  <section class="card" id="dashboard" data-view="history" aria-labelledby="dashTitle">
     <h2 id="dashTitle">Your checks</h2>
     <h3>This visit <span class="muted">(counted on this device only, forgotten when you leave)</span></h3>
     <div class="stats" role="group" aria-label="Checks this visit">
@@ -331,7 +395,7 @@
   </section>
 
   <!-- Family alert -->
-  <section class="card" id="family" aria-labelledby="familyTitle">
+  <section class="card" id="family" data-view="family" aria-labelledby="familyTitle">
     <h2 id="familyTitle">Family alert: let a trusted person help</h2>
     <p>Many frauds work by rushing one person alone. RakshaVaani’s family flow brings in a
       <strong>protector</strong> — an adult child or trusted person — <em>before</em> money moves.
@@ -346,9 +410,9 @@
     </ol>
     <div class="row">
       <div class="grow"><label for="protectedLabel">Protected person’s name or label</label>
-        <input type="text" id="protectedLabel" value="Amma" autocomplete="off"></div>
+        <input type="text" id="protectedLabel" value="Parent" autocomplete="off"></div>
       <div class="grow"><label for="protectorLabel">Protector’s name or label</label>
-        <input type="text" id="protectorLabel" value="Son (protector)" autocomplete="off"></div>
+        <input type="text" id="protectorLabel" value="Family protector" autocomplete="off"></div>
     </div>
     <label class="check"><input type="checkbox" id="alertConsent">
       <span>The protected person agrees to protector alerts when risk patterns are detected.
@@ -363,7 +427,7 @@
   </section>
 
   <!-- Code word -->
-  <section class="card" id="codeword" aria-labelledby="codeTitle">
+  <section class="card" id="codeword" data-view="family" aria-labelledby="codeTitle">
     <h2 id="codeTitle">Family code word (on this device only)</h2>
     <p>Agree one secret word <strong>in person</strong> with your family. When a caller claims to be a
       relative in trouble, ask for it before sending anything. The word is <strong>never transmitted</strong>
@@ -383,8 +447,41 @@
     <p id="codeResult" aria-live="polite"></p>
   </section>
 
+  <!-- Help / emergency -->
+  <section class="card" id="help" data-view="help" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">Help &amp; emergency steps</h2>
+    <h3>Money or a code already went? Do this, in order</h3>
+    <ol class="plan">
+      <li><strong>Call your bank first</strong> — use the number on your card or the bank's official app —
+        and ask them to freeze the account / recall the transfer. Minutes matter.</li>
+      <li><strong>Report it:</strong> in India call <a href="tel:1930"><strong>1930</strong></a> and report at
+        <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>.
+        Elsewhere, call your local emergency number and your country's fraud-reporting service.</li>
+      <li><strong>Change passwords / PINs</strong> from a different, trusted device if any code was shared.</li>
+      <li><strong>Keep evidence:</strong> screenshots, the original message, numbers and transaction IDs.
+        Do not delete the conversation.</li>
+      <li><strong>Tell family.</strong> Secrecy helps the fraudster, not you.</li>
+    </ol>
+    <h3>Using the installed app</h3>
+    <p>Once installed, RakshaVaani opens full-screen from your home screen, keeps its guidance
+      available offline, and — on devices that support it — appears in the share sheet, so you can
+      share a suspicious message straight to <strong>Check</strong>. Checking still needs a connection;
+      offline, the app shows emergency steps instead of guessing a verdict.</p>
+    <p class="muted" id="installHelpState">Install: use the install card on the Home view, your browser
+      menu's “Install app / Add to Home Screen”, or on iPhone/iPad Safari's Share → Add to Home Screen.</p>
+    <h3>Privacy, plainly</h3>
+    <ul>
+      <li>You choose what to paste or share. RakshaVaani does not read your chats and does not listen to calls.</li>
+      <li>History is off by default; saved checks are metadata only, never message text.</li>
+      <li>The family code word never leaves this device; only matched / did-not-match can accompany a check.</li>
+      <li>Protector alerts carry the verdict only — never the message text. The family flow here is a practice simulation.</li>
+      <li>The offline copy of the app shell stores no check payloads and no history.</li>
+      <li>“Risk patterns not detected” never proves a message is genuine. Pause before you pay.</li>
+    </ul>
+  </section>
+
   <!-- Account / session -->
-  <section class="card" id="account" aria-labelledby="accountTitle">
+  <section class="card" id="account" data-view="help" aria-labelledby="accountTitle">
     <h2 id="accountTitle">Account &amp; sign-in</h2>
     <p><span class="pill" id="sessionPill">Checking session…</span></p>
     <p id="sessionText" class="muted">RakshaVaani works without an account. There are no user accounts
@@ -408,12 +505,22 @@
   read your WhatsApp chats, or listen to calls. “Risk patterns not detected” does not prove a message
   is genuine — pause before you pay and check with family first. In an emergency call
   <a href="tel:1930"><strong>1930</strong></a> and your bank’s official number (on your card).</p>
+  <p>RakshaVaani works wherever you are: detection covers English, Tamil, Hindi, Tanglish and Hinglish,
+  and the pause-before-you-pay steps apply in any country — call your bank's official number first,
+  then your local fraud helpline (1930 in India).</p>
   <p>Privacy, in short: history is off by default and metadata-only; the family code word never leaves
   this device; protector alerts carry the verdict only, never message text. ·
-  <a href="#guide">Show the guide</a> · <a href="#check">Check a message</a></p>
+  <a href="#help">Guide &amp; help</a> · <a href="#check">Check a message</a> · <a href="#home">Home</a></p>
 </footer>
 </div>
 
+<nav class="bottomnav" aria-label="App">
+  <a href="#home" data-nav="home"><span class="ic" aria-hidden="true">⌂</span>Home</a>
+  <a href="#check" data-nav="check"><span class="ic" aria-hidden="true">◎</span>Check</a>
+  <a href="#history" data-nav="history"><span class="ic" aria-hidden="true">↺</span>History</a>
+  <a href="#family" data-nav="family"><span class="ic" aria-hidden="true">♥</span>Family</a>
+  <a href="#help" data-nav="help"><span class="ic" aria-hidden="true">?</span>Help</a>
+</nav>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -484,7 +591,7 @@ function finishWizard() {
 }
 $('wizardNext').onclick = () => {
   if (wizardStep < WIZARD.length - 1) { wizardStep++; renderWizard(); $('wizardBody').focus(); }
-  else { finishWizard(); $('check').scrollIntoView({ behavior: 'smooth' }); input.focus({ preventScroll: true }); }
+  else { finishWizard(); showView('check'); input.focus({ preventScroll: true }); }
 };
 $('wizardBack').onclick = () => { if (wizardStep > 0) { wizardStep--; renderWizard(); } };
 $('wizardSkip').onclick = finishWizard;
@@ -928,6 +1035,134 @@ if (!SR) {
     try { rec.start(); } catch { $('micStatus').textContent = 'Could not start the mic. You can type or paste instead.'; }
   };
 }
+// ---------- app shell: Home / Check / History / Family / Help ----------
+const VIEWS = ['home', 'check', 'history', 'family', 'help'];
+const HASH_TO_VIEW = { home: 'home', check: 'check', history: 'history', dashboard: 'history',
+  family: 'family', codeword: 'family', help: 'help', guide: 'help', account: 'help' };
+function showView(view, { focus = false } = {}) {
+  if (!VIEWS.includes(view)) view = 'home';
+  for (const el of document.querySelectorAll('[data-view]')) {
+    el.hidden = el.dataset.view !== view;
+  }
+  for (const a of document.querySelectorAll('[data-nav]')) {
+    if (a.dataset.nav === view) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+  window.scrollTo({ top: 0 });
+  if (focus) {
+    const target = document.querySelector(`[data-view="${view}"] h1, [data-view="${view}"] h2`);
+    if (target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
+  }
+  return view;
+}
+function viewFromLocation() {
+  const hash = location.hash.replace('#', '');
+  if (HASH_TO_VIEW[hash]) return HASH_TO_VIEW[hash];
+  const q = new URLSearchParams(location.search).get('view');
+  return HASH_TO_VIEW[q] || 'home';
+}
+window.addEventListener('hashchange', () => showView(viewFromLocation()));
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest('a[href^="#"]');
+  if (!a) return;
+  const view = HASH_TO_VIEW[a.getAttribute('href').slice(1)];
+  if (view) { ev.preventDefault(); showView(view); }
+});
+showView(viewFromLocation());
+
+// ---------- share-to-check (Web Share Target) ----------
+// A message shared into the installed app arrives as query params. It is
+// placed in the check box, removed from the URL immediately, and checked
+// only because the user explicitly shared it here for that purpose.
+(() => {
+  const params = new URLSearchParams(location.search);
+  const shared = [params.get('shared_title'), params.get('shared_text'), params.get('shared_url')]
+    .filter(Boolean).join('\n').trim();
+  if (!shared) return;
+  history.replaceState(null, '', location.pathname + '#check');
+  input.value = shared.slice(0, 20000);
+  $('inputCount').textContent = `${input.value.length} characters`;
+  $('source').value = 'share_to_check';
+  showView('check');
+  analyze({ explicit: true });
+})();
+
+// ---------- install prompt (beforeinstallprompt + iOS guidance) ----------
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches
+  || window.navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let deferredInstall = null;
+function refreshInstallCard() {
+  const dismissed = (() => { try { return localStorage.getItem('rakshavaani.installDismissed') === '1'; } catch { return false; } })();
+  if (isStandalone()) {
+    $('installCard').hidden = true;
+    $('installHelpState').textContent = 'RakshaVaani is installed on this device and running as an app.';
+    return;
+  }
+  $('installCard').hidden = dismissed && !deferredInstall;
+  $('installBtn').hidden = !deferredInstall;
+  $('iosInstall').hidden = !isIOS();
+  $('genericInstall').hidden = Boolean(deferredInstall) || isIOS();
+}
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault(); // show our own plain-language prompt instead
+  deferredInstall = ev;
+  refreshInstallCard();
+});
+$('installBtn').onclick = async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  const choice = await deferredInstall.userChoice.catch(() => null);
+  $('installStatus').textContent = choice && choice.outcome === 'accepted'
+    ? 'Installing — look for RakshaVaani on your home screen.'
+    : 'Install cancelled. You can install any time from Home.';
+  deferredInstall = null;
+  refreshInstallCard();
+};
+$('installDismiss').onclick = () => {
+  try { localStorage.setItem('rakshavaani.installDismissed', '1'); } catch {}
+  $('installCard').hidden = true;
+};
+window.addEventListener('appinstalled', () => {
+  deferredInstall = null;
+  $('installStatus').textContent = 'Installed. RakshaVaani is now on your home screen.';
+  refreshInstallCard();
+});
+refreshInstallCard();
+
+// ---------- service worker: offline shell + update prompt ----------
+// The worker caches only the static shell; /api/* is network-only there,
+// so check payloads and history are never stored by it.
+if ('serviceWorker' in navigator) {
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    location.reload();
+  });
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      const offerUpdate = (worker) => {
+        if (!worker) return;
+        $('updateBanner').style.display = 'block';
+        $('updateRefresh').onclick = () => worker.postMessage({ type: 'SKIP_WAITING' });
+        $('updateDismiss').onclick = () => { $('updateBanner').style.display = 'none'; };
+      };
+      if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(worker);
+        });
+      });
+    } catch { /* offline shell is an enhancement; the app still works online */ }
+  });
+}
+
 </script>
 </body>
 </html>

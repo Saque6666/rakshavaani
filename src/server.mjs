@@ -43,6 +43,13 @@ const STATIC_FILES = {
   '/favicon.ico': { file: 'icon.svg', type: 'image/svg+xml', cache: 'public, max-age=86400' },
   '/manifest.webmanifest': { file: 'manifest.webmanifest', type: 'application/manifest+json; charset=utf-8', cache: 'public, max-age=86400' },
   '/robots.txt': { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=86400' },
+  // PWA shell: service worker must never be stale-cached by HTTP caches.
+  '/sw.js': { file: 'sw.js', type: 'text/javascript; charset=utf-8', cache: 'no-cache', headers: { 'service-worker-allowed': '/' } },
+  '/offline.html': { file: 'offline.html', type: 'text/html; charset=utf-8', cache: 'no-cache' },
+  '/icons/icon-192.png': { file: 'icons/icon-192.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
+  '/icons/icon-512.png': { file: 'icons/icon-512.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
+  '/icons/icon-maskable-512.png': { file: 'icons/icon-maskable-512.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
+  '/icons/apple-touch-icon.png': { file: 'icons/apple-touch-icon.png', type: 'image/png', cache: 'public, max-age=604800, immutable' },
 };
 const KNOWN_ROUTES = {
   '/api/health': ['GET'], '/api/session': ['GET'], '/api/samples': ['GET'],
@@ -50,7 +57,7 @@ const KNOWN_ROUTES = {
   '/api/family-alert/simulate': ['POST'], '/api/codeword/check': ['POST'],
   '/api/guidance': ['GET'], '/api/history': ['GET', 'DELETE'],
 };
-export const VERSION = '1.2.0';
+export const VERSION = '2.0.0';
 export const PORT = Number(process.env.PORT || 4174);
 export const HOST = process.env.HOST || '127.0.0.1'; // localhost by default
 export const history = new HistoryLog(
@@ -62,7 +69,7 @@ const SECURITY_HEADERS = {
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
   'content-security-policy':
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
 
 function json(res, status, body, extra = {}) {
@@ -150,7 +157,7 @@ export function createAppServer({
         const body = await readFile(join(publicDir, asset.file));
         res.writeHead(200, {
           'content-type': asset.type, 'cache-control': asset.cache,
-          'content-length': body.length, ...SECURITY_HEADERS,
+          'content-length': body.length, ...SECURITY_HEADERS, ...(asset.headers || {}),
         });
         res.end(req.method === 'HEAD' ? undefined : body);
       } else if (req.method === 'GET' && path === '/api/health') {
