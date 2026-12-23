@@ -198,16 +198,52 @@ curl 'localhost:4174/api/guidance?level=critical&moneySent=1'   # freeze/report 
 curl localhost:4174/api/history?limit=20                        # opt-in metadata only
 curl -X DELETE localhost:4174/api/history                       # wipe history
 curl localhost:4174/api/health                                  # {"ok":true,…}
+curl localhost:4174/api/session                                 # auth-ready stub: mode/authenticated/account:null
 curl localhost:4174/api/samples                                 # sample forwards
 # With a token: add  -H 'Authorization: Bearer <RAKSHAVAANI_TOKEN>'
 ```
 
+## Production UX (1.2.0)
+
+- **Onboarding wizard**: 4 plain-language steps (what it does / how to check /
+  family code word + protector / privacy + 1930), skippable, reopenable,
+  remembered on-device only.
+- **Plain-language UX**: "Got a message asking for money or an OTP? Check it
+  here first", 3-step explainer, verdict banner that says what to do next,
+  grouped **scam-style** vs **genuine-style** example buttons (9 samples;
+  genuine-style all score "risk patterns not detected"), verdict-only summary
+  copy/share for family (never the message text).
+- **Dashboard/history**: this-visit counts (in-memory only) plus saved-history
+  stats (total, high/critical, medium, low) and list; **empty states** for
+  result, visit, history and family simulation explain the privacy defaults
+  instead of looking broken.
+- **Mobile + accessibility**: sticky header with one-tap **Call 1930**,
+  single-column layout under 720px, 48px touch targets, skip link, landmarks,
+  labelled inputs, `aria-live` verdict/status, progressbar score meter,
+  visible focus, dark-mode + reduced-motion support, "Bigger text" toggle.
+- **Error handling**: request timeouts, offline banner, friendly 401/429/413
+  guidance with retry, inline empty-input validation, busy states on buttons.
+  API errors carry `{error, code}` + `x-request-id`; wrong method → `405`.
+- **Auth-ready, no fake accounts**: `GET /api/session` reports open vs
+  operator-token mode and `account: null, accountsAvailable: false`; the UI
+  says plainly there are no accounts yet. Full contract and the future
+  phone-OTP/OIDC plan (keeping every privacy P0 rule) in
+  [`docs/AUTH-READY.md`](docs/AUTH-READY.md).
+- **Family alert flow**: 4 numbered steps, who receives what (verdict only),
+  consent explanation, and a practice simulation showing both the alert and
+  the no-alert reasons. Still a mock — no real WhatsApp message is sent.
+- Static allowlist serving (`/`, `/icon.svg`, `/manifest.webmanifest`,
+  `/robots.txt`, `HEAD` support); everything else 404s.
+
+
 ## Architecture
 
 ```
-public/index.html    UI: forward/voice-note checker, verdict + evidence, mock
-                     family alert loop, on-device hashed code word, mic
-                     consent, opt-in history
+public/index.html    UI: onboarding wizard, plain-language checker, verdict +
+                     evidence, dashboard/history, mock family alert loop,
+                     on-device hashed code word, mic consent, session stub
+public/icon.svg      favicon/app icon; manifest.webmanifest + robots.txt
+docs/AUTH-READY.md   token/session stub contract; no accounts yet, by design
 src/server.mjs       zero-dep HTTP API; localhost bind, token auth, rate limit
 src/detector.mjs     10 categories, paraphrase + semantic/script concept +
                      fuzzy ASR layers, scoped warning/benign-context
@@ -218,7 +254,7 @@ src/guidance.mjs     pause / freeze / 1930 / report action plan
 src/history.mjs      opt-in metadata-only JSONL log with 30-day expiry
 src/privacy.mjs      OTP/phone/account/UPI/email redaction
 src/demo.mjs         CLI forward simulation + mock alert + code-word demo
-test/                node:test (52 tests) — detector, paraphrase/fuzzy,
+test/                node:test (61 tests) — detector, paraphrase/fuzzy,
                      semantic/script/ASR + benign hard negatives +
                      anti-evasion, features, forward/alert, P0 security,
                      server integration

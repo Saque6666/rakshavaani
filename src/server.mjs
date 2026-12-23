@@ -15,6 +15,7 @@
 //     codeWordResponse are rejected; only codeWordStatus may be sent.
 // API:
 //   GET    /api/health
+//   GET    /api/session                 (auth-ready stub: token/open mode, no accounts yet)
 //   GET    /api/samples
 //   POST   /api/analyze                 {text, codeWordStatus?, moneySent?, otpShared?, save?}
 //   POST   /api/whatsapp-forward/simulate  (mock forward → verdict → family alert)
@@ -26,15 +27,30 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, randomUUID } from 'node:crypto';
 import { analyzeTranscript, SAMPLES } from './detector.mjs';
 import { actionPlan, REPORT } from './guidance.mjs';
 import { HistoryLog } from './history.mjs';
 import { simulateForwardCheck } from './forward-check.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const indexHtml = join(here, '..', 'public', 'index.html');
-export const VERSION = '1.1.0';
+const publicDir = join(here, '..', 'public');
+// Static allowlist only — never serve arbitrary paths from disk.
+const STATIC_FILES = {
+  '/': { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' },
+  '/index.html': { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' },
+  '/icon.svg': { file: 'icon.svg', type: 'image/svg+xml', cache: 'public, max-age=86400' },
+  '/favicon.ico': { file: 'icon.svg', type: 'image/svg+xml', cache: 'public, max-age=86400' },
+  '/manifest.webmanifest': { file: 'manifest.webmanifest', type: 'application/manifest+json; charset=utf-8', cache: 'public, max-age=86400' },
+  '/robots.txt': { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=86400' },
+};
+const KNOWN_ROUTES = {
+  '/api/health': ['GET'], '/api/session': ['GET'], '/api/samples': ['GET'],
+  '/api/analyze': ['POST'], '/api/whatsapp-forward/simulate': ['POST'],
+  '/api/family-alert/simulate': ['POST'], '/api/codeword/check': ['POST'],
+  '/api/guidance': ['GET'], '/api/history': ['GET', 'DELETE'],
+};
+export const VERSION = '1.2.0';
 export const PORT = Number(process.env.PORT || 4174);
 export const HOST = process.env.HOST || '127.0.0.1'; // localhost by default
 export const history = new HistoryLog(
@@ -114,24 +130,41 @@ export function createAppServer({
   const limiter = makeRateLimiter(rateLimit);
   return createServer(async (req, res) => {
     try {
+      res.setHeader('x-request-id', randomUUID());
       const url = new URL(req.url, 'http://localhost');
       const path = url.pathname;
 
       const retryAfter = limiter(req.socket.remoteAddress ?? 'unknown');
       if (retryAfter) {
-        return json(res, 429, { error: 'rate limit exceeded, retry later' },
+        return json(res, 429, { error: 'rate limit exceeded, retry later', code: 'rate_limited' },
           { 'retry-after': String(retryAfter) });
       }
-      if (path.startsWith('/api/') && path !== '/api/health' && !tokenOk(req, token)) {
-        return json(res, 401, { error: 'unauthorized: send Authorization: Bearer <RAKSHAVAANI_TOKEN>' },
+      if (path.startsWith('/api/') && path !== '/api/health' && path !== '/api/session'
+        && !tokenOk(req, token)) {
+        return json(res, 401, { error: 'unauthorized: send Authorization: Bearer <RAKSHAVAANI_TOKEN>', code: 'unauthorized' },
           { 'www-authenticate': 'Bearer' });
       }
 
-      if (req.method === 'GET' && path === '/') {
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS });
-        res.end(await readFile(indexHtml, 'utf8'));
+      if ((req.method === 'GET' || req.method === 'HEAD') && STATIC_FILES[path]) {
+        const asset = STATIC_FILES[path];
+        const body = await readFile(join(publicDir, asset.file));
+        res.writeHead(200, {
+          'content-type': asset.type, 'cache-control': asset.cache,
+          'content-length': body.length, ...SECURITY_HEADERS,
+        });
+        res.end(req.method === 'HEAD' ? undefined : body);
       } else if (req.method === 'GET' && path === '/api/health') {
         json(res, 200, { ok: true, service: 'rakshavaani', version: VERSION });
+      } else if (req.method === 'GET' && path === '/api/session') {
+        // Auth-ready stub (see docs/AUTH-READY.md): reports only whether this
+        // deployment is token-protected and whether the presented token is
+        // valid. There are no user accounts yet — account is always null.
+        json(res, 200, {
+          ok: true, version: VERSION,
+          mode: token ? 'token' : 'open',
+          authenticated: token ? tokenOk(req, token) : true,
+          account: null, accountsAvailable: false,
+        });
       } else if (req.method === 'GET' && path === '/api/samples') {
         json(res, 200, { samples: SAMPLES });
       } else if (req.method === 'POST' && path === '/api/analyze') {
@@ -139,13 +172,20 @@ export function createAppServer({
         if ('codeWord' in body || 'codeWordResponse' in body) {
           return json(res, 400, {
             error: 'code word is on-device only and must never be transmitted; send codeWordStatus instead',
+            code: 'codeword_must_not_be_transmitted',
           });
         }
         if (typeof body.text !== 'string') {
-          return json(res, 400, { error: 'body.text (string) is required' });
+          return json(res, 400, { error: 'body.text (string) is required', code: 'text_required' });
         }
         if (body.codeWordStatus !== undefined && !CODEWORD_STATUSES.includes(body.codeWordStatus)) {
-          return json(res, 400, { error: `codeWordStatus must be one of ${CODEWORD_STATUSES.join('/')}` });
+          return json(res, 400, { error: `codeWordStatus must be one of ${CODEWORD_STATUSES.join('/')}`, code: 'invalid_codeword_status' });
+        }
+        if (body.text.length > 20_000) {
+          return json(res, 400, {
+            error: 'message is too long to check; paste just the suspicious part',
+            code: 'text_too_long',
+          });
         }
         const result = analyzeTranscript(body.text, {
           codeWordStatus: body.codeWordStatus,
@@ -164,10 +204,11 @@ export function createAppServer({
         if ('codeWord' in body || 'codeWordResponse' in body) {
           return json(res, 400, {
             error: 'code word is on-device only and must never be transmitted; send codeWordStatus instead',
+            code: 'codeword_must_not_be_transmitted',
           });
         }
         if (typeof body.text !== 'string' || !body.text.trim()) {
-          return json(res, 400, { error: 'body.text (string) is required' });
+          return json(res, 400, { error: 'body.text (string) is required', code: 'text_required' });
         }
         json(res, 200, simulateForwardCheck({
           text: body.text,
@@ -184,6 +225,7 @@ export function createAppServer({
         // the code word. The UI compares on-device against a stored hash.
         json(res, 410, {
           error: 'code-word check is on-device only; the code word must never be transmitted or stored on a server',
+          code: 'codeword_on_device_only',
         });
       } else if (req.method === 'GET' && path === '/api/guidance') {
         const level = ['low', 'medium', 'high', 'critical'].includes(url.searchParams.get('level'))
@@ -203,11 +245,20 @@ export function createAppServer({
       } else if (req.method === 'DELETE' && path === '/api/history') {
         await historyLog.clear();
         json(res, 200, { ok: true, cleared: true });
+      } else if (KNOWN_ROUTES[path] || STATIC_FILES[path]) {
+        const allow = KNOWN_ROUTES[path] || ['GET', 'HEAD'];
+        json(res, 405, { error: 'method not allowed', code: 'method_not_allowed' },
+          { allow: allow.join(', ') });
       } else {
-        json(res, 404, { error: 'not found' });
+        json(res, 404, { error: 'not found', code: 'not_found' });
       }
     } catch (err) {
-      json(res, err.status ?? 500, { error: String(err?.message ?? err) });
+      const status = err.status ?? 500;
+      json(res, status, {
+        // Never leak internals on 5xx; client errors keep their message.
+        error: status < 500 ? String(err?.message ?? err) : 'internal server error',
+        code: status === 413 ? 'body_too_large' : status < 500 ? 'bad_request' : 'internal_error',
+      });
     }
   });
 }

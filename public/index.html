@@ -3,171 +3,599 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="RakshaVaani — check a suspicious WhatsApp forward, voice note or message asking for money or OTP before you pay. Verdicts say risk patterns detected or risk patterns not detected, with evidence.">
+<meta name="theme-color" content="#7f1d1d">
 <title>RakshaVaani — Forward it. Check it. Pause before you pay.</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
 <style>
-  :root { color-scheme: light dark; --bad:#c62828; --warn:#ef6c00; --ok:#2e7d32; --card:#8882; --line:#8886; }
-  * { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, sans-serif; margin: 0 auto; max-width: 920px; padding: 20px 16px 40px; line-height: 1.55; }
-  h1 { margin: 0; font-size: 1.9rem; } h2 { margin: 26px 0 8px; font-size: 1.15rem; }
-  .sub { opacity: .85; margin: 4px 0 14px; }
-  .badge { display:inline-block; border:1px solid currentColor; border-radius:999px; padding:1px 10px; font-size:.78em; vertical-align:middle; }
-  .card { border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:12px 0; background:var(--card); }
-  textarea, input[type=text], input[type=password] { width:100%; font-size:1rem; padding:10px; border-radius:8px; border:1px solid var(--line); background:transparent; color:inherit; }
-  textarea { min-height:110px; }
-  button, select { font-size:.98rem; padding:8px 14px; margin:6px 6px 6px 0; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:transparent; color:inherit; }
-  button.primary { background:var(--bad); border-color:var(--bad); color:#fff; font-weight:700; }
-  button:disabled { opacity:.45; cursor:not-allowed; }
-  .samples button { font-size:.88rem; }
-  #meter { height:18px; background:#8884; border-radius:9px; overflow:hidden; margin:12px 0 4px; }
-  #fill { height:100%; width:0; background:var(--ok); transition:width .3s, background .3s; }
-  #highlight { white-space:pre-wrap; border:1px solid var(--line); border-radius:8px; padding:12px; min-height:48px; }
-  mark { background:#ff525266; color:inherit; border-bottom:2px solid var(--bad); padding:0 1px; }
-  mark.suppressed { background:#69f0ae55; border-bottom-color:var(--ok); }
-  .evidence li, .plan li, .flow li { margin-bottom:7px; } .cat { font-weight:650; }
-  #alert { display:none; background:var(--bad); color:#fff; font-weight:700; padding:13px 15px; border-radius:10px; margin:14px 0; }
-  #alert a { color:#fff; }
-  #verdict { font-size:1.12rem; font-weight:750; margin:12px 0 2px; }
-  .row { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; }
-  label.check { display:flex; gap:7px; align-items:flex-start; cursor:pointer; }
-  .hist { font-size:.93rem; } .hist li { margin-bottom:5px; }
-  .lvl-critical{color:var(--bad);font-weight:700}.lvl-high{color:var(--bad);font-weight:650}
-  .lvl-medium{color:var(--warn);font-weight:650}.lvl-low{color:var(--ok);font-weight:650}
-  .muted { opacity:.75; font-size:.9rem; }
-  .mockalert { border:2px dashed var(--warn); border-radius:12px; padding:12px 14px; margin-top:10px; }
-  footer { opacity:.8; font-size:.88rem; margin-top:30px; border-top:1px solid var(--line); padding-top:12px; }
+  :root {
+    color-scheme: light;
+    --bg:#fffaf3; --surface:#ffffff; --surface2:#fdf1e3; --text:#1c1917; --muted:#57534e;
+    --line:#d6c9b8; --bad:#b91c1c; --bad-bg:#fef2f2; --warn:#b45309; --warn-bg:#fffbeb;
+    --ok:#166534; --ok-bg:#f0fdf4; --accent:#7f1d1d; --accent-text:#ffffff; --focus:#1d4ed8;
+    --radius:14px; --fs:17px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg:#171310; --surface:#221c17; --surface2:#2c241c; --text:#f5efe8;
+      --muted:#c9bcab; --line:#4a3f33; --bad:#f87171; --bad-bg:#2a1512; --warn:#fbbf24; --warn-bg:#2a2110;
+      --ok:#4ade80; --ok-bg:#12241a; --accent:#dc2626; --focus:#93c5fd; }
+  }
+  html.large-text { --fs:20px; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } * { transition:none !important; animation:none !important; } }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:var(--fs);
+    margin:0; background:var(--bg); color:var(--text); line-height:1.6; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 16px 48px; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; border-radius:4px; }
+  .skip { position:absolute; left:-9999px; top:0; background:var(--surface); color:var(--text);
+    padding:12px 18px; z-index:50; border:2px solid var(--focus); }
+  .skip:focus { left:8px; top:8px; }
+  header.top { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); }
+  .topbar { max-width:960px; margin:0 auto; padding:10px 16px; display:flex; flex-wrap:wrap;
+    gap:8px 14px; align-items:center; }
+  .brand { font-weight:800; font-size:1.25rem; margin-right:auto; }
+  .brand small { display:block; font-weight:500; font-size:.72rem; color:var(--muted); }
+  nav.mainnav { display:flex; flex-wrap:wrap; gap:4px; }
+  nav.mainnav a { color:var(--text); text-decoration:none; padding:10px 12px; border-radius:10px; min-height:48px;
+    display:inline-flex; align-items:center; }
+  nav.mainnav a:hover { background:var(--surface2); text-decoration:underline; }
+  a.call1930 { background:var(--bad); color:#fff; font-weight:800; text-decoration:none;
+    padding:12px 18px; border-radius:999px; min-height:48px; display:inline-flex; align-items:center; }
+  @media (prefers-color-scheme: dark) { a.call1930 { color:#1c0a0a; background:var(--bad); } }
+  h1 { font-size:1.9rem; line-height:1.25; margin:22px 0 8px; }
+  h2 { font-size:1.3rem; margin:0 0 10px; line-height:1.35; }
+  h3 { font-size:1.05rem; margin:18px 0 6px; }
+  .lede { font-size:1.08rem; margin:0 0 14px; }
+  .muted { color:var(--muted); font-size:.92rem; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px; margin:16px 0; }
+  .steps3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:16px 0; padding:0; list-style:none; }
+  .steps3 li { background:var(--surface2); border:1px solid var(--line); border-radius:var(--radius); padding:14px; }
+  .steps3 .n { display:inline-flex; width:34px; height:34px; border-radius:50%; background:var(--accent);
+    color:var(--accent-text); font-weight:800; align-items:center; justify-content:center; margin-bottom:6px; }
+  .tell { background:var(--warn-bg); border:1px solid var(--warn); border-radius:var(--radius);
+    padding:12px 16px; margin:14px 0; }
+  label { font-weight:600; }
+  .hint { color:var(--muted); font-size:.9rem; font-weight:400; margin:2px 0 8px; }
+  textarea, input[type=text], input[type=password], select {
+    width:100%; font:inherit; padding:12px; border-radius:10px; border:1.5px solid var(--line);
+    background:var(--surface); color:var(--text); min-height:48px; }
+  textarea { min-height:130px; resize:vertical; }
+  textarea[aria-invalid="true"] { border-color:var(--bad); }
+  button { font:inherit; padding:12px 18px; margin:6px 8px 6px 0; cursor:pointer; border-radius:10px;
+    border:1.5px solid var(--line); background:var(--surface); color:var(--text); min-height:48px; }
+  button:hover { background:var(--surface2); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-text);
+    font-weight:800; font-size:1.05rem; width:100%; margin:14px 0 4px; padding:16px; }
+  button.primary:hover { filter:brightness(1.12); background:var(--accent); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  a.btnlink { display:inline-flex; align-items:center; min-height:48px; padding:12px 18px; margin:6px 8px 6px 0;
+    border:1.5px solid var(--line); border-radius:10px; color:var(--text); text-decoration:none; background:var(--surface); }
+  a.btnlink:hover { background:var(--surface2); }
+  .row { display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; margin:10px 0; }
+  .row > .grow { flex:1 1 220px; }
+  label.check { display:flex; gap:10px; align-items:flex-start; cursor:pointer; font-weight:500;
+    padding:10px 0; min-height:48px; }
+  label.check input { width:24px; height:24px; flex:0 0 auto; margin-top:2px; accent-color:var(--accent); }
+  .samples h3 { margin-top:0; }
+  .sample-group { margin:10px 0; }
+  .sample-group p { margin:0 0 4px; font-weight:700; }
+  .sample-group button { text-align:left; }
+  .empty { border:2px dashed var(--line); border-radius:var(--radius); padding:20px; text-align:center;
+    color:var(--muted); margin:12px 0; }
+  .empty strong { color:var(--text); display:block; font-size:1.05rem; margin-bottom:4px; }
+  #errorBanner, #offlineBanner { display:none; border-radius:var(--radius); padding:14px 16px; margin:14px 0; }
+  #errorBanner { background:var(--bad-bg); border:1.5px solid var(--bad); }
+  #offlineBanner { background:var(--warn-bg); border:1.5px solid var(--warn); }
+  #verdictBox { display:none; border-radius:var(--radius); padding:16px; margin:14px 0; border:2px solid var(--line); }
+  #verdictBox.detected { background:var(--bad-bg); border-color:var(--bad); }
+  #verdictBox.not-detected { background:var(--ok-bg); border-color:var(--ok); }
+  #verdict { font-size:1.3rem; font-weight:800; margin:0 0 4px; line-height:1.35; }
+  #meter { height:20px; background:var(--surface2); border:1px solid var(--line); border-radius:10px;
+    overflow:hidden; margin:12px 0 4px; }
+  #fill { height:100%; width:0; background:var(--ok); transition:width .3s ease, background .3s ease; }
+  #highlight { white-space:pre-wrap; word-break:break-word; border:1px solid var(--line);
+    border-radius:10px; padding:14px; background:var(--surface); }
+  mark { background:#fecaca; color:#7f1d1d; border-bottom:3px solid var(--bad); padding:0 1px; border-radius:2px; }
+  mark.suppressed { background:#bbf7d0; color:#14532d; border-bottom-color:var(--ok); }
+  @media (prefers-color-scheme: dark) { mark { background:#7f1d1d; color:#fee2e2; }
+    mark.suppressed { background:#14532d; color:#dcfce7; } }
+  .evidence li, .plan li, .flow li { margin-bottom:9px; }
+  .cat { font-weight:700; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:12px 0; }
+  .stat { background:var(--surface2); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px; text-align:center; }
+  .stat .num { font-size:1.7rem; font-weight:800; display:block; line-height:1.2; }
+  .stat .lbl { color:var(--muted); font-size:.85rem; }
+  .lvl-critical,.lvl-high { color:var(--bad); font-weight:700; }
+  .lvl-medium { color:var(--warn); font-weight:700; }
+  .lvl-low { color:var(--ok); font-weight:700; }
+  .mockalert { border:2px dashed var(--warn); border-radius:var(--radius); padding:14px 16px; margin-top:12px;
+    background:var(--warn-bg); }
+  .flowsteps { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:0; list-style:none; margin:12px 0; }
+  .flowsteps li { background:var(--surface2); border:1px solid var(--line); border-radius:var(--radius); padding:12px; font-size:.94rem; }
+  .flowsteps .n { font-weight:800; color:var(--accent); display:block; }
+  @media (prefers-color-scheme: dark) { .flowsteps .n { color:var(--bad); } }
+  .pill { display:inline-block; border:1.5px solid var(--line); border-radius:999px; padding:3px 12px;
+    font-size:.85rem; font-weight:700; }
+  .wizard-dots { display:flex; gap:8px; margin:12px 0; padding:0; list-style:none; }
+  .wizard-dots li { width:14px; height:14px; border-radius:50%; border:2px solid var(--muted); }
+  .wizard-dots li[aria-current="step"] { background:var(--accent); border-color:var(--accent); }
+  details { margin:12px 0; }
+  summary { cursor:pointer; font-weight:700; padding:10px 0; min-height:48px; }
+  footer { color:var(--muted); font-size:.92rem; margin-top:34px; border-top:1px solid var(--line); padding-top:16px; }
+  .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  @media (max-width:720px) {
+    .steps3, .flowsteps { grid-template-columns:1fr; }
+    .stats { grid-template-columns:repeat(2,1fr); }
+    h1 { font-size:1.55rem; }
+    .card { padding:14px; }
+    nav.mainnav { order:3; width:100%; }
+    nav.mainnav a { padding:10px 8px; }
+    button { width:100%; margin-right:0; }
+    .row button, .sample-group button { width:100%; }
+    .topbar button { width:auto; }
+  }
 </style>
 </head>
 <body>
-<h1>RakshaVaani <span class="badge">pre-payment circuit-breaker</span></h1>
-<p class="sub"><strong>Forward it. Check it. Pause before you pay.</strong>
-Got a suspicious <strong>WhatsApp forward</strong>, <strong>voice note</strong>, or message asking for money/OTP?
-Forward or share it here to check <em>before</em> paying — in <strong>English · Tamil · Hindi · Tanglish · Hinglish</strong>.
-You choose what to forward; RakshaVaani does not read your WhatsApp chats and does not listen to calls.
-Verdicts only say <strong>“risk patterns detected”</strong> or <strong>“risk patterns not detected”</strong> — never a guarantee about a message.
-Fraud helpline: <strong><a href="tel:1930">1930</a></strong> · <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></p>
-<p class="sub"><strong>If they say “don’t tell anyone” — that secrecy is the tell.</strong> Tell family first.</p>
-
-<div class="samples" id="samples" aria-label="Sample forwarded messages"></div>
-
-<div class="card">
-  <h2 style="margin-top:0">Check a forwarded message / voice note</h2>
-  <div class="row">
-    <label for="source">Source</label>
-    <select id="source">
-      <option value="whatsapp_forward">WhatsApp forward</option>
-      <option value="voice_note_transcript">Voice note (typed/described)</option>
-      <option value="share_to_check">Share-to-check</option>
-      <option value="paste">Paste / describe a call</option>
-    </select>
-    <label for="lang">Dictation language</label>
-    <select id="lang">
-      <option value="en-IN">English (India)</option>
-      <option value="ta-IN">Tamil</option>
-      <option value="hi-IN">Hindi</option>
-    </select>
-    <button id="mic" type="button" disabled>🎙️ Start dictating</button>
-    <span id="micStatus" class="muted"></span>
+<a class="skip" href="#check">Skip to message check</a>
+<header class="top">
+  <div class="topbar">
+    <div class="brand">RakshaVaani<small>Forward it. Check it. Pause before you pay.</small></div>
+    <nav class="mainnav" aria-label="Main">
+      <a href="#check">Check</a>
+      <a href="#family">Family alert</a>
+      <a href="#dashboard">History</a>
+      <a href="#guide">Guide</a>
+    </nav>
+    <button id="textSize" type="button" aria-pressed="false">Bigger text</button>
+    <a class="call1930" href="tel:1930" aria-label="Call fraud helpline 1930">Call 1930</a>
   </div>
-  <label class="check"><input type="checkbox" id="micConsent">
-    <span><strong>Mic consent:</strong> I understand dictation uses my browser’s speech recognition, which may send
-    audio to the browser vendor’s servers for transcription. RakshaVaani itself stores no audio. Typing/pasting works without the mic.</span></label>
-  <textarea id="input" placeholder="Paste the forwarded message, or type what the voice note / caller said… e.g. Sir, bank la irundhu pesuren, account block aagidum, OTP sollunga"></textarea>
-  <div class="row">
-    <label class="check"><input type="checkbox" id="moneySent"> Money already sent</label>
-    <label class="check"><input type="checkbox" id="otpShared"> OTP / PIN already shared</label>
-    <label class="check"><input type="checkbox" id="saveHistory"> Save check metadata to history (off by default; no message text is stored)</label>
+</header>
+
+<div class="wrap">
+<main id="main">
+  <h1>Got a message asking for money or an OTP? Check it here first.</h1>
+  <p class="lede">Paste a suspicious <strong>WhatsApp forward</strong>, type what a <strong>voice note</strong>
+  or caller said, and RakshaVaani looks for known fraud patterns — in
+  <strong>English · Tamil · Hindi · Tanglish · Hinglish</strong> — <em>before</em> you pay.</p>
+  <ol class="steps3">
+    <li><span class="n" aria-hidden="true">1</span><br><strong>Paste or type</strong> the message below.
+      You choose what to share — RakshaVaani does not read your WhatsApp chats and does not listen to calls.</li>
+    <li><span class="n" aria-hidden="true">2</span><br><strong>Read the verdict.</strong> It only ever says
+      “risk patterns detected” or “risk patterns not detected”, with the exact words highlighted as evidence.</li>
+    <li><span class="n" aria-hidden="true">3</span><br><strong>Pause before you pay.</strong> Check with family
+      first. If money already left, call your bank and <a href="tel:1930"><strong>1930</strong></a> straight away.</li>
+  </ol>
+  <p class="tell"><strong>If they say “don’t tell anyone” — that secrecy is the tell.</strong>
+  Tell family first, every time. Fraud helpline: <a href="tel:1930"><strong>1930</strong></a> ·
+  <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></p>
+
+  <div id="offlineBanner" role="status">You appear to be offline. Checking needs a connection —
+  if someone is pressuring you to pay right now, hang up and call family or <a href="tel:1930">1930</a>.</div>
+  <div id="errorBanner" role="alert">
+    <strong id="errorTitle">Something went wrong.</strong>
+    <span id="errorText"></span>
+    <div><button id="errorRetry" type="button">Try again</button>
+    <button id="errorDismiss" type="button">Dismiss</button></div>
+  </div>
+
+  <!-- Onboarding wizard -->
+  <section class="card" id="guide" aria-labelledby="guideTitle">
+    <h2 id="guideTitle">New here? A 1-minute guide</h2>
+    <div id="wizard">
+      <p class="muted" id="wizardStepLabel" aria-live="polite">Step 1 of 4</p>
+      <ol class="wizard-dots" id="wizardDots" aria-hidden="true"></ol>
+      <div id="wizardBody" tabindex="-1"></div>
+      <div class="row">
+        <button id="wizardBack" type="button">Back</button>
+        <button id="wizardNext" type="button">Next</button>
+        <button id="wizardSkip" type="button">Skip guide</button>
+      </div>
+    </div>
+    <p id="wizardDone" class="muted" hidden>Guide finished. You can reopen it any time.
+      <button id="wizardReopen" type="button">Show the guide again</button></p>
+  </section>
+
+  <!-- Check -->
+  <section class="card" id="check" aria-labelledby="checkTitle">
+    <h2 id="checkTitle">Check a forwarded message / voice note</h2>
+
+    <div class="samples" aria-label="Example messages to try">
+      <h3>Not sure how? Try an example first</h3>
+      <div id="samples"><p class="muted" id="samplesLoading">Loading examples…</p></div>
+    </div>
+
+    <label for="input">Paste the message, or type what the voice note / caller said</label>
+    <p class="hint" id="inputHint">Example: “Sir, bank la irundhu pesuren, account block aagidum, OTP sollunga”.
+      Do not paste your own OTP, PIN or password — RakshaVaani never needs them.</p>
+    <textarea id="input" aria-describedby="inputHint inputCount inputError"
+      placeholder="Paste the forwarded message here…"></textarea>
+    <p class="muted"><span id="inputCount">0 characters</span>
+      <button id="clearInput" type="button" style="min-height:48px">Clear text</button></p>
+    <p id="inputError" role="alert" hidden style="color:var(--bad);font-weight:700"></p>
+
+    <div class="row">
+      <div class="grow">
+        <label for="source">Where did it come from?</label>
+        <select id="source">
+          <option value="whatsapp_forward">WhatsApp forward</option>
+          <option value="voice_note_transcript">Voice note (typed / described)</option>
+          <option value="share_to_check">Shared to check</option>
+          <option value="paste">Paste / describe a call</option>
+        </select>
+      </div>
+      <div class="grow">
+        <label for="lang">Dictation language (if you speak instead of typing)</label>
+        <select id="lang">
+          <option value="en-IN">English (India)</option>
+          <option value="ta-IN">Tamil</option>
+          <option value="hi-IN">Hindi</option>
+        </select>
+      </div>
+    </div>
+
+    <details id="micDetails">
+      <summary>Speak instead of typing (microphone)</summary>
+      <label class="check"><input type="checkbox" id="micConsent">
+        <span><strong>Mic consent:</strong> I understand dictation uses my browser’s speech recognition, which may send
+        audio to the browser vendor’s servers for transcription. RakshaVaani itself stores no audio.
+        Typing or pasting works without the mic.</span></label>
+      <button id="mic" type="button" disabled>Start dictating</button>
+      <span id="micStatus" class="muted" role="status"></span>
+    </details>
+
+    <fieldset style="border:1px solid var(--line);border-radius:10px;margin:12px 0">
+      <legend><strong>Has anything already happened?</strong></legend>
+      <label class="check"><input type="checkbox" id="moneySent">
+        <span>Money already sent <span class="muted">— we will put bank-freeze and 1930 steps first</span></span></label>
+      <label class="check"><input type="checkbox" id="otpShared">
+        <span>OTP / PIN already shared <span class="muted">— we will put changing passwords and freezing first</span></span></label>
+      <label class="check"><input type="checkbox" id="saveHistory">
+        <span>Save this check to history <span class="muted">(off by default; only score and pattern types are
+        saved, never the message text)</span></span></label>
+    </fieldset>
+
     <button id="analyzeBtn" class="primary" type="button">Check before paying</button>
-  </div>
-</div>
+    <p class="muted" id="analyzeStatus" role="status" aria-live="polite"></p>
+  </section>
 
-<div id="alert">🚨 Risk patterns detected — pause before you pay. Do not share OTP/PIN or transfer money.
-Check with family first. Call your bank on the official number on your card. If money left, call <a href="tel:1930">1930</a> now.</div>
-<p id="verdict" aria-live="polite">Risk patterns not detected yet — paste a message to check.</p>
-<div id="meter"><div id="fill"></div></div>
-<p><strong id="scoreLine">Score: 0/100 (low)</strong> <span id="langLine" class="muted"></span></p>
-<p class="muted" id="summaryLine"></p>
+  <!-- Result -->
+  <section aria-labelledby="resultTitle">
+    <h2 id="resultTitle" class="visually-hidden">Result</h2>
+    <div class="empty" id="resultEmpty">
+      <strong>No check yet</strong>
+      Paste a message above — or tap an example — and the verdict, evidence and next steps will appear here.
+    </div>
+    <div id="verdictBox" aria-live="polite">
+      <p id="verdict">Risk patterns not detected yet.</p>
+      <p id="verdictPlain" style="margin:0"></p>
+      <div id="meter" role="progressbar" aria-label="Risk pattern score out of 100"
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div>
+      <p style="margin:4px 0"><strong id="scoreLine">Score: 0/100 (low)</strong>
+        <span id="langLine" class="muted"></span></p>
+      <p class="muted" id="summaryLine" style="margin:0"></p>
+      <div class="row">
+        <button id="shareSummary" type="button">Copy summary for family (verdict only, no message text)</button>
+        <a class="btnlink" href="#family">Alert family ↓</a>
+      </div>
+      <p class="muted" id="shareStatus" role="status" aria-live="polite"></p>
+    </div>
 
-<h2>Evidence in the message</h2>
-<div id="highlight"><em>Nothing checked yet.</em></div>
-<ul class="evidence" id="evidence"></ul>
+    <div id="evidenceWrap" hidden>
+      <h3>Why? Evidence in the message</h3>
+      <p class="muted">Highlighted words are the warning signs we found. Green highlights are
+        awareness-warning wording (for example “never share your OTP”) inside its own sentence.</p>
+      <div id="highlight"><em>Nothing checked yet.</em></div>
+      <ul class="evidence" id="evidence"></ul>
+      <h3>Do this, in order</h3>
+      <ol class="plan" id="plan"></ol>
+    </div>
+  </section>
 
-<h2>Pause / freeze / report — do this, in order</h2>
-<ol class="plan" id="plan"></ol>
+  <!-- Dashboard / history -->
+  <section class="card" id="dashboard" aria-labelledby="dashTitle">
+    <h2 id="dashTitle">Your checks</h2>
+    <h3>This visit <span class="muted">(counted on this device only, forgotten when you leave)</span></h3>
+    <div class="stats" role="group" aria-label="Checks this visit">
+      <div class="stat"><span class="num" id="statVisitTotal">0</span><span class="lbl">checks</span></div>
+      <div class="stat"><span class="num" id="statVisitDetected">0</span><span class="lbl">risk patterns detected</span></div>
+      <div class="stat"><span class="num" id="statVisitNot">0</span><span class="lbl">risk patterns not detected</span></div>
+      <div class="stat"><span class="num" id="statVisitLast">—</span><span class="lbl">last score /100</span></div>
+    </div>
+    <div class="empty" id="visitEmpty"><strong>Nothing checked this visit yet</strong>
+      Your counts will appear here after your first check. Nothing about the message is kept.</div>
 
-<div class="card">
-  <h2 style="margin-top:0">👨‍👩‍👧 Family alert loop + WhatsApp-forward checker (mock)</h2>
-  <p class="muted">Design mock — no real WhatsApp message is read or sent here. In the product: the protected person
-  forwards a suspicious message → verdict → <strong>pause before you pay</strong> → with their consent, a family
-  <strong>protector</strong> (adult child / trusted person) gets an alert with the verdict only (never the message text)
-  → protector calls them → payment paused or, if money left, freeze → 1930.</p>
-  <label>Protected person <input type="text" id="protectedLabel" value="Amma" autocomplete="off"></label>
-  <label style="display:block;margin-top:10px">Protector <input type="text" id="protectorLabel" value="Son (protector)" autocomplete="off"></label>
-  <label class="check" style="margin-top:10px"><input type="checkbox" id="alertConsent">
-    <span>Protected person consents to protector alerts when risk patterns are detected</span></label>
-  <button id="simulateBtn" class="primary" type="button">Simulate WhatsApp forward → verdict → alert protector</button>
-  <ol class="flow" id="flow"></ol>
-  <div id="mockAlert"></div>
-</div>
+    <h3>Saved history <span class="muted">(off by default, this machine only)</span></h3>
+    <p class="muted">Only checks you explicitly save are logged, as metadata only (score, level, patterns,
+      language) — no message text, no OTP/phone/account numbers. Entries expire after 30 days.</p>
+    <p class="muted" id="histStats">Loading…</p>
+    <div class="stats" role="group" aria-label="Saved history summary">
+      <div class="stat"><span class="num" id="statHistTotal">0</span><span class="lbl">saved checks</span></div>
+      <div class="stat"><span class="num" id="statHistHigh">0</span><span class="lbl">high / critical</span></div>
+      <div class="stat"><span class="num" id="statHistMed">0</span><span class="lbl">medium</span></div>
+      <div class="stat"><span class="num" id="statHistLow">0</span><span class="lbl">low</span></div>
+    </div>
+    <ul class="hist" id="history"></ul>
+    <div class="empty" id="histEmpty" hidden><strong>No saved checks</strong>
+      History stays empty unless you tick “Save this check to history” before checking.
+      That is the privacy-first default — it is not an error.</div>
+    <div class="row">
+      <button id="histRefresh" type="button">Refresh history</button>
+      <button id="histClear" type="button">Clear saved history</button>
+      <span class="muted" id="histStatus" role="status" aria-live="polite"></span>
+    </div>
+  </section>
 
-<div class="card">
-  <h2 style="margin-top:0">🔑 Family code word (on this device only)</h2>
-  <p class="muted">Agree one secret word <strong>in person</strong> with your family. When a caller claims to be a
-  relative in trouble, ask for it before sending anything. The word is <strong>never transmitted</strong> and never
-  stored in plain text — this browser keeps only a salted hash, shown masked. Only the check result
-  (matched / did not match) can be attached to a check.</p>
-  <label>Set / change family code word <input type="password" id="codeWord" autocomplete="new-password" placeholder="Type it here — it stays on this device"></label>
-  <div class="row">
-    <button id="codeSave" type="button">Save hashed on this device</button>
-    <button id="codeClear" type="button">Remove from this device</button>
-    <span id="codeStored" class="muted"></span>
-  </div>
-  <label style="display:block;margin-top:10px">What the caller answered <input type="password" id="codeResponse" autocomplete="off" placeholder="Type the caller’s answer"></label>
-  <button id="codeCheck" type="button">Check on this device</button>
-  <p id="codeResult" aria-live="polite"></p>
-</div>
+  <!-- Family alert -->
+  <section class="card" id="family" aria-labelledby="familyTitle">
+    <h2 id="familyTitle">Family alert: let a trusted person help</h2>
+    <p>Many frauds work by rushing one person alone. RakshaVaani’s family flow brings in a
+      <strong>protector</strong> — an adult child or trusted person — <em>before</em> money moves.
+      This page runs a <strong>practice simulation</strong>: no real WhatsApp message is read or sent here.</p>
+    <ol class="flowsteps">
+      <li><span class="n">Step 1</span>The protected person forwards the suspicious message to check it.</li>
+      <li><span class="n">Step 2</span>Verdict appears: risk patterns detected, or not detected — with evidence.</li>
+      <li><span class="n">Step 3</span>If risk patterns are detected <em>and</em> they agreed in advance,
+        the protector gets an alert with the <strong>verdict only — never the message text</strong>.</li>
+      <li><span class="n">Step 4</span>The protector calls them. Payment stays paused, or if money left:
+        bank freeze → <a href="tel:1930">1930</a> → cybercrime.gov.in.</li>
+    </ol>
+    <div class="row">
+      <div class="grow"><label for="protectedLabel">Protected person’s name or label</label>
+        <input type="text" id="protectedLabel" value="Amma" autocomplete="off"></div>
+      <div class="grow"><label for="protectorLabel">Protector’s name or label</label>
+        <input type="text" id="protectorLabel" value="Son (protector)" autocomplete="off"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="alertConsent">
+      <span>The protected person agrees to protector alerts when risk patterns are detected.
+      <span class="muted">No agreement means no alert, ever — try the simulation both ways to see.</span></span></label>
+    <button id="simulateBtn" class="primary" type="button">Simulate: forward → verdict → alert protector</button>
+    <p class="muted">Uses the message in the check box above. Paste or pick an example first if it is empty.</p>
+    <div class="empty" id="familyEmpty"><strong>No simulation run yet</strong>
+      Pick a scam-style example above, tick the agreement box, then run the simulation to see
+      exactly what the protector would receive.</div>
+    <ol class="flow" id="flow"></ol>
+    <div id="mockAlert" aria-live="polite"></div>
+  </section>
 
-<div class="card">
-  <h2 style="margin-top:0">🕘 History (off by default, this machine only)</h2>
-  <p class="muted">Only checks you explicitly save are logged, as metadata only (score, level, patterns, language) —
-  no message text, no OTP/phone/account numbers. Entries expire after 30 days.</p>
-  <p class="muted" id="histStats">—</p>
-  <ul class="hist" id="history"></ul>
-  <button id="histRefresh" type="button">Refresh</button>
-  <button id="histClear" type="button">Clear history</button>
-</div>
+  <!-- Code word -->
+  <section class="card" id="codeword" aria-labelledby="codeTitle">
+    <h2 id="codeTitle">Family code word (on this device only)</h2>
+    <p>Agree one secret word <strong>in person</strong> with your family. When a caller claims to be a
+      relative in trouble, ask for it before sending anything. The word is <strong>never transmitted</strong>
+      and never stored in plain text — this browser keeps only a salted hash, shown masked.
+      Only the check result (matched / did not match) can be attached to a check.</p>
+    <label for="codeWord">Set / change family code word</label>
+    <p class="hint">Choose something only family would know. It stays on this device.</p>
+    <input type="password" id="codeWord" autocomplete="new-password" placeholder="Type it here — it stays on this device">
+    <div class="row">
+      <button id="codeSave" type="button">Save hashed on this device</button>
+      <button id="codeClear" type="button">Remove from this device</button>
+      <span id="codeStored" class="muted" role="status"></span>
+    </div>
+    <label for="codeResponse">What the caller answered</label>
+    <input type="password" id="codeResponse" autocomplete="off" placeholder="Type the caller’s answer">
+    <button id="codeCheck" type="button">Check on this device</button>
+    <p id="codeResult" aria-live="polite"></p>
+  </section>
 
-<footer>RakshaVaani · explainable pattern detection for forwarded messages and voice notes.
-Advisory only: it cannot freeze an account or file a report for you, and “risk patterns not detected”
-does not prove a message is genuine. In an emergency call <strong>1930</strong> and your bank’s official number.
-<details><summary>Server access token (only if the operator set one)</summary>
-<label>Token <input type="password" id="apiToken" autocomplete="off" placeholder="RAKSHAVAANI_TOKEN"></label></details>
+  <!-- Account / session -->
+  <section class="card" id="account" aria-labelledby="accountTitle">
+    <h2 id="accountTitle">Account &amp; sign-in</h2>
+    <p><span class="pill" id="sessionPill">Checking session…</span></p>
+    <p id="sessionText" class="muted">RakshaVaani works without an account. There are no user accounts
+      yet, and we will not pretend otherwise: checks, history and the code word all work on this device /
+      this deployment without signing up.</p>
+    <details id="tokenDetails">
+      <summary>Operator access token (only if whoever runs this server gave you one)</summary>
+      <p class="muted">Some deployments protect the checking service with a shared token. If you were given
+        one, paste it here — it is kept only for this browser tab session and sent as a bearer token.
+        This is an access stub for operators, not a personal account or password.</p>
+      <label for="apiToken">Access token</label>
+      <input type="password" id="apiToken" autocomplete="off" placeholder="Paste token if you were given one">
+      <div class="row"><button id="tokenSave" type="button">Use this token &amp; re-check session</button>
+      <button id="tokenClear" type="button">Remove token</button></div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p><strong>What RakshaVaani cannot do:</strong> it cannot freeze an account, file a report for you,
+  read your WhatsApp chats, or listen to calls. “Risk patterns not detected” does not prove a message
+  is genuine — pause before you pay and check with family first. In an emergency call
+  <a href="tel:1930"><strong>1930</strong></a> and your bank’s official number (on your card).</p>
+  <p>Privacy, in short: history is off by default and metadata-only; the family code word never leaves
+  this device; protector alerts carry the verdict only, never message text. ·
+  <a href="#guide">Show the guide</a> · <a href="#check">Check a message</a></p>
 </footer>
+</div>
 
 <script>
+'use strict';
 const $ = (id) => document.getElementById(id);
 const input = $('input');
-let timer;
-let codeWordStatus; // computed on-device; only this status may be sent
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-$('apiToken').value = sessionStorage.getItem('rakshavaani.token') || '';
-$('apiToken').addEventListener('input', (e) => sessionStorage.setItem('rakshavaani.token', e.target.value));
+let timer = null;
+let codeWordStatus; // computed on-device; only this status may be sent
+let lastResult = null;
+let lastCountedKey = '';
+const visit = { total: 0, detected: 0, notDetected: 0, lastScore: null };
+
+// ---------- preferences (UI only, no personal data) ----------
+try {
+  if (localStorage.getItem('rakshavaani.largeText') === '1') {
+    document.documentElement.classList.add('large-text');
+    $('textSize').setAttribute('aria-pressed', 'true');
+    $('textSize').textContent = 'Normal text';
+  }
+} catch { /* storage unavailable: defaults apply */ }
+$('textSize').onclick = () => {
+  const on = document.documentElement.classList.toggle('large-text');
+  $('textSize').setAttribute('aria-pressed', String(on));
+  $('textSize').textContent = on ? 'Normal text' : 'Bigger text';
+  try { localStorage.setItem('rakshavaani.largeText', on ? '1' : '0'); } catch {}
+};
+
+// ---------- onboarding wizard ----------
+const WIZARD = [
+  { title: 'What RakshaVaani does',
+    body: '<p>When a WhatsApp forward, voice note or caller asks for money, an OTP or secrecy, ' +
+      'you paste or type it here <strong>before paying</strong>. RakshaVaani checks it against known ' +
+      'fraud patterns in English, Tamil, Hindi, Tanglish and Hinglish, and highlights the exact ' +
+      'warning words it finds.</p><p>It does <strong>not</strong> read your WhatsApp chats and does ' +
+      '<strong>not</strong> listen to calls — you choose what to forward or paste.</p>' },
+  { title: 'How to check a message',
+    body: '<p><strong>1.</strong> Paste the message (or tap a scam-style / genuine-style example to practise).<br>' +
+      '<strong>2.</strong> Tap <strong>“Check before paying”</strong>.<br>' +
+      '<strong>3.</strong> Read the verdict: <strong>“risk patterns detected”</strong> means warning signs ' +
+      'were found — do not pay yet. <strong>“Risk patterns not detected”</strong> means none were found ' +
+      'in this text — it is still not a guarantee, so check with family before paying.</p>' },
+  { title: 'Bring family in early',
+    body: '<p>Agree a <strong>family code word</strong> in person, and set it below — it never leaves ' +
+      'this device. If a caller claims to be a relative in trouble, ask for the code word before ' +
+      'sending anything.</p><p>With the protected person’s agreement, a <strong>protector</strong> ' +
+      '(adult child or trusted person) can be alerted with the verdict only — never the message text. ' +
+      'Try the practice simulation in the Family alert section.</p>' },
+  { title: 'Privacy and what to do in an emergency',
+    body: '<p>History is <strong>off by default</strong>; if you save a check, only the score and pattern ' +
+      'types are kept, never the message. No account is needed.</p>' +
+      '<p>If money already left: call your bank to freeze, then call ' +
+      '<a href="tel:1930"><strong>1930</strong></a>, then report at cybercrime.gov.in. ' +
+      'And remember: <strong>“don’t tell anyone” means tell family first.</strong></p>' },
+];
+let wizardStep = 0;
+function renderWizard() {
+  const step = WIZARD[wizardStep];
+  $('wizardStepLabel').textContent = `Step ${wizardStep + 1} of ${WIZARD.length}: ${step.title}`;
+  $('wizardBody').innerHTML = `<h3 style="margin-top:0">${esc(step.title)}</h3>${step.body}`;
+  $('wizardDots').innerHTML = WIZARD.map((_, i) =>
+    `<li${i === wizardStep ? ' aria-current="step"' : ''}></li>`).join('');
+  $('wizardBack').disabled = wizardStep === 0;
+  $('wizardNext').textContent = wizardStep === WIZARD.length - 1 ? 'Finish — start checking' : 'Next';
+}
+function finishWizard() {
+  $('wizard').hidden = true;
+  $('wizardDone').hidden = false;
+  try { localStorage.setItem('rakshavaani.guideDone', '1'); } catch {}
+}
+$('wizardNext').onclick = () => {
+  if (wizardStep < WIZARD.length - 1) { wizardStep++; renderWizard(); $('wizardBody').focus(); }
+  else { finishWizard(); $('check').scrollIntoView({ behavior: 'smooth' }); input.focus({ preventScroll: true }); }
+};
+$('wizardBack').onclick = () => { if (wizardStep > 0) { wizardStep--; renderWizard(); } };
+$('wizardSkip').onclick = finishWizard;
+$('wizardReopen').onclick = () => {
+  wizardStep = 0; $('wizard').hidden = false; $('wizardDone').hidden = true; renderWizard();
+};
+renderWizard();
+try {
+  if (localStorage.getItem('rakshavaani.guideDone') === '1') {
+    $('wizard').hidden = true; $('wizardDone').hidden = false;
+  }
+} catch {}
+
+// ---------- API with timeout + friendly errors ----------
 const authHeaders = () => {
   const t = sessionStorage.getItem('rakshavaani.token');
   return t ? { authorization: 'Bearer ' + t } : {};
 };
-const api = (path, opts = {}) => fetch(path, {
-  ...opts, headers: { 'content-type': 'application/json', ...authHeaders(), ...(opts.headers || {}) },
-});
+let lastRetry = null;
+function showError(title, text, retry) {
+  $('errorTitle').textContent = title;
+  $('errorText').textContent = text;
+  $('errorBanner').style.display = 'block';
+  lastRetry = retry || null;
+  $('errorRetry').hidden = !retry;
+  $('errorBanner').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function hideError() { $('errorBanner').style.display = 'none'; }
+$('errorDismiss').onclick = hideError;
+$('errorRetry').onclick = () => { hideError(); if (lastRetry) lastRetry(); };
 
+async function api(path, opts = {}) {
+  const ctrl = new AbortController();
+  const timeout = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const res = await fetch(path, {
+      ...opts,
+      signal: ctrl.signal,
+      headers: { 'content-type': 'application/json', ...authHeaders(), ...(opts.headers || {}) },
+    });
+    let body = null;
+    try { body = await res.json(); } catch { /* non-JSON error page */ }
+    return { res, body };
+  } finally { clearTimeout(timeout); }
+}
+function describeFailure(res, body) {
+  if (res && res.status === 401) return ['This deployment needs an access token.',
+    'Paste the operator token in the Account & sign-in section below, then try again.'];
+  if (res && res.status === 429) return ['Too many checks in a short time.',
+    'Wait a minute, then try again. If someone is pressuring you to pay now, hang up and call family or 1930.'];
+  if (res && res.status === 413) return ['That message is too long to check.',
+    'Paste just the suspicious part (a few paragraphs is plenty) and try again.'];
+  if (body && body.error) return ['The check could not be completed.', String(body.error)];
+  return ['The check could not be completed.',
+    'Please try again. If it keeps failing, pause before paying and check with family first.'];
+}
+async function apiOrError(path, opts, retry) {
+  try {
+    const { res, body } = await api(path, opts);
+    if (!res.ok) {
+      const [title, text] = describeFailure(res, body);
+      showError(title, text, retry);
+      if (res.status === 401) $('tokenDetails').open = true;
+      return null;
+    }
+    hideError();
+    return body;
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      showError('The check timed out.', 'Your connection may be slow. Try again — and do not pay while you wait.', retry);
+    } else {
+      showError('Could not reach the checking service.',
+        'Check your connection and try again. If someone is pressuring you to pay now, hang up and call family or 1930.', retry);
+    }
+    return null;
+  }
+}
+const updateOffline = () => { $('offlineBanner').style.display = navigator.onLine ? 'none' : 'block'; };
+window.addEventListener('online', updateOffline);
+window.addEventListener('offline', updateOffline);
+updateOffline();
+
+// ---------- result rendering ----------
+function plainVerdict(r) {
+  if (r.verdict === 'risk_patterns_detected') {
+    return 'Warning signs of fraud were found in this message. Do not pay, do not share OTP/PIN, ' +
+      'and check with family first.' + (r.secrecyTell
+        ? ' It also asks for secrecy — “don’t tell anyone” means tell family first.' : '');
+  }
+  return 'No known warning signs were found in this text. That does not prove the message is genuine — ' +
+    'pause before you pay and check with family first, especially if money or OTP is being asked for.';
+}
 function renderResult(r, text) {
-  $('verdict').textContent = r.verdictLabel + (r.secrecyTell ? ' — secrecy tell: “don’t tell anyone” means tell family first.' : '');
-  $('scoreLine').textContent = `Score: ${r.score}/100 (${r.level})` + (r.safeContext ? ' · awareness-warning phrasing in a sentence' : '');
-  $('summaryLine').textContent = r.summary;
-  $('langLine').textContent = text.trim() ? `· detected: ${r.language.label}` : '';
+  lastResult = r;
+  const detected = r.verdict === 'risk_patterns_detected';
+  $('resultEmpty').hidden = true;
+  const box = $('verdictBox');
+  box.style.display = 'block';
+  box.className = detected ? 'detected' : 'not-detected';
+  $('verdict').textContent = (detected ? '⚠️ ' : '✓ ') + r.verdictLabel;
+  $('verdictPlain').textContent = plainVerdict(r);
+  $('scoreLine').textContent = `Score: ${r.score}/100 (${r.level})` +
+    (r.safeContext ? ' · awareness-warning phrasing in a sentence' : '');
+  $('summaryLine').textContent = r.summary || '';
+  $('langLine').textContent = text.trim() ? `· language detected: ${r.language.label}` : '';
   const fill = $('fill');
   fill.style.width = r.score + '%';
   fill.style.background = r.score >= 50 ? 'var(--bad)' : r.score >= 25 ? 'var(--warn)' : 'var(--ok)';
-  $('alert').style.display = r.score >= 50 ? 'block' : 'none';
+  $('meter').setAttribute('aria-valuenow', String(r.score));
+  $('shareStatus').textContent = '';
+
   let html = '', pos = 0;
   for (const e of r.evidence) {
     if (e.start < pos) continue;
@@ -182,68 +610,169 @@ function renderResult(r, text) {
     r.combos.map((c) => `<li><span class="cat">Combination</span> (+${c.boost}) — ${esc(c.note)}</li>`).join('') ||
     '<li class="muted">Risk patterns not detected in this text. That is not a guarantee — pause before you pay and check with family first.</li>';
   $('plan').innerHTML = r.actionPlan.map((s) =>
-    `<li><label class="check"><input type="checkbox" style="margin-top:4px">
+    `<li><label class="check"><input type="checkbox">
      <span><strong>${esc(s.title)}</strong> — ${esc(s.detail)}${s.contact ? ` <strong>${esc(s.contact)}</strong>` : ''}</span></label></li>`).join('');
+  $('evidenceWrap').hidden = false;
+}
+function countVisit(r, text) {
+  const key = text.trim() + '|' + r.score;
+  if (key === lastCountedKey) return;
+  lastCountedKey = key;
+  visit.total++;
+  if (r.verdict === 'risk_patterns_detected') visit.detected++; else visit.notDetected++;
+  visit.lastScore = r.score;
+  $('statVisitTotal').textContent = visit.total;
+  $('statVisitDetected').textContent = visit.detected;
+  $('statVisitNot').textContent = visit.notDetected;
+  $('statVisitLast').textContent = visit.lastScore;
+  $('visitEmpty').hidden = visit.total > 0;
+}
+function setBusy(btn, busy, busyText) {
+  if (busy) { btn.dataset.label = btn.textContent; btn.textContent = busyText; }
+  else if (btn.dataset.label) btn.textContent = btn.dataset.label;
+  btn.disabled = busy;
+  btn.setAttribute('aria-busy', String(busy));
 }
 
-async function analyze(save = false) {
+async function analyze({ save = false, explicit = false } = {}) {
   const text = input.value;
-  const res = await api('/api/analyze', {
+  if (!text.trim()) {
+    if (explicit) {
+      $('inputError').textContent = 'Paste a message first — or tap one of the examples above to practise.';
+      $('inputError').hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    }
+    return;
+  }
+  $('inputError').hidden = true;
+  input.removeAttribute('aria-invalid');
+  if (explicit) setBusy($('analyzeBtn'), true, 'Checking…');
+  $('analyzeStatus').textContent = 'Checking…';
+  const r = await apiOrError('/api/analyze', {
     method: 'POST',
     body: JSON.stringify({ text, save: save && $('saveHistory').checked,
       moneySent: $('moneySent').checked, otpShared: $('otpShared').checked, codeWordStatus }),
-  });
-  const r = await res.json();
-  if (!res.ok) { $('scoreLine').textContent = 'Error: ' + (r.error || res.status); return; }
+  }, () => analyze({ save, explicit }));
+  if (explicit) setBusy($('analyzeBtn'), false);
+  if (!r) { $('analyzeStatus').textContent = 'Check failed — see the message above. Do not pay while unsure.'; return; }
+  $('analyzeStatus').textContent = r.historySaved
+    ? 'Check complete. Saved to history as metadata only (no message text).'
+    : 'Check complete. Nothing was saved.';
   renderResult(r, text);
+  if (explicit) countVisit(r, text);
   if (r.historySaved) loadHistory();
 }
-input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => analyze(false), 300); });
-$('analyzeBtn').onclick = () => analyze(true);
-$('moneySent').onchange = $('otpShared').onchange = () => analyze(false);
+input.addEventListener('input', () => {
+  $('inputCount').textContent = `${input.value.length} characters`;
+  $('inputError').hidden = true;
+  input.removeAttribute('aria-invalid');
+  clearTimeout(timer);
+  if (input.value.trim().length >= 8) timer = setTimeout(() => analyze({}), 450);
+});
+$('analyzeBtn').onclick = () => analyze({ save: true, explicit: true });
+$('moneySent').onchange = $('otpShared').onchange = () => { if (input.value.trim()) analyze({}); };
+$('clearInput').onclick = () => {
+  input.value = ''; $('inputCount').textContent = '0 characters'; input.focus();
+};
 
-api('/api/samples').then((r) => r.json()).then(({ samples }) => {
-  for (const s of samples || []) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = s.title;
-    b.onclick = () => { input.value = s.text; analyze(false); };
-    $('samples').appendChild(b);
+// Copy/share a verdict-only summary (never the message text).
+$('shareSummary').onclick = async () => {
+  if (!lastResult) return;
+  const r = lastResult;
+  const patterns = (r.categories || []).join(', ') || 'none found';
+  const text = `RakshaVaani check: ${r.verdictLabel} (score ${r.score}/100, ${r.level}). ` +
+    `Patterns: ${patterns}. Pause before you pay and check with family first. ` +
+    `If money already left, call the bank to freeze, then 1930.`;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'RakshaVaani check', text }); }
+    else { await navigator.clipboard.writeText(text); }
+    $('shareStatus').textContent = 'Summary ready to share — it contains the verdict only, not the message text.';
+  } catch {
+    $('shareStatus').textContent = 'Sharing was cancelled or is not available in this browser.';
   }
-}).catch(() => {});
+};
 
-// ---- WhatsApp-forward checker + family alert loop (mock) ----
+// ---------- examples: scam-style vs genuine-style ----------
+(async () => {
+  const data = await apiOrError('/api/samples', {}, null);
+  const wrap = $('samples');
+  if (!data || !Array.isArray(data.samples) || !data.samples.length) {
+    wrap.innerHTML = '<p class="muted">Examples could not be loaded. You can still paste a message below and check it.</p>';
+    return;
+  }
+  const kindOf = (s) => s.kind || (String(s.id).startsWith('legit') ? 'genuine-style' : 'scam-style');
+  const groups = [
+    ['scam-style', 'Scam-style examples — expect “risk patterns detected”'],
+    ['genuine-style', 'Genuine-style examples — expect “risk patterns not detected”'],
+  ];
+  wrap.innerHTML = '';
+  for (const [kind, label] of groups) {
+    const items = data.samples.filter((s) => kindOf(s) === kind);
+    if (!items.length) continue;
+    const div = document.createElement('div');
+    div.className = 'sample-group';
+    div.innerHTML = `<p>${esc(label)}</p>`;
+    for (const s of items) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = s.title;
+      b.onclick = () => {
+        input.value = s.text;
+        $('inputCount').textContent = `${s.text.length} characters`;
+        analyze({ explicit: true }).then(() =>
+          $('verdictBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+      };
+      div.appendChild(b);
+    }
+    wrap.appendChild(div);
+  }
+})();
+
+// ---------- family alert simulation ----------
 $('simulateBtn').onclick = async () => {
-  const res = await api('/api/whatsapp-forward/simulate', {
+  if (!input.value.trim()) {
+    showError('No message to simulate with.',
+      'Paste a message in the check box above — or tap a scam-style example — then run the simulation.', null);
+    input.focus();
+    return;
+  }
+  setBusy($('simulateBtn'), true, 'Simulating…');
+  const r = await apiOrError('/api/whatsapp-forward/simulate', {
     method: 'POST',
     body: JSON.stringify({ text: input.value, source: $('source').value,
       protectedLabel: $('protectedLabel').value, protectorLabel: $('protectorLabel').value,
       consentToAlert: $('alertConsent').checked,
       moneySent: $('moneySent').checked, otpShared: $('otpShared').checked, codeWordStatus }),
-  });
-  const r = await res.json();
-  if (!res.ok) { $('mockAlert').innerHTML = '<p>Error: ' + esc(r.error || res.status) + '</p>'; return; }
+  }, () => $('simulateBtn').click());
+  setBusy($('simulateBtn'), false);
+  if (!r) return;
+  $('familyEmpty').hidden = true;
   renderResult(r.analysis, input.value);
+  countVisit(r.analysis, input.value);
   $('flow').innerHTML = r.flow.map((f) => `<li>${esc(f.label)}</li>`).join('')
     + `<li class="muted">${esc(r.disclaimer)}</li>`;
   if (r.familyAlert.alert) {
     const a = r.familyAlert.alert;
-    $('mockAlert').innerHTML = `<div class="mockalert"><strong>📲 Mock protector alert</strong>
+    $('mockAlert').innerHTML = `<div class="mockalert"><strong>Mock protector alert</strong>
       <span class="muted">(${esc(a.channel)}, to ${esc(a.to)} — verdict only, no message text)</span>
-      <p>${esc(a.text)}</p><p class="muted">${esc(r.familyAlert.reason)}</p>
+      <p>${esc(a.text)}</p><p class="muted">Why this alert: ${esc(r.familyAlert.reason)}</p>
+      <p><strong>Protector, what happened?</strong></p>
       ${a.actions.map((x) => `<button type="button" data-ack="${esc(x.id)}">${esc(x.label)}</button>`).join('')}
       <p id="ackLine" aria-live="polite"></p></div>`;
     for (const b of $('mockAlert').querySelectorAll('[data-ack]')) {
-      b.onclick = () => { $('ackLine').textContent = 'Protector acknowledged (mock): ' + b.textContent + '. Loop closed — check with family first, every time.'; };
+      b.onclick = () => { $('ackLine').textContent =
+        'Protector acknowledged (practice): ' + b.textContent + '. Loop closed — check with family first, every time.'; };
     }
   } else {
-    $('mockAlert').innerHTML = `<div class="mockalert"><strong>No protector alert sent (mock).</strong>
-      <p>${esc(r.familyAlert.reason)}</p></div>`;
+    $('mockAlert').innerHTML = `<div class="mockalert"><strong>No protector alert would be sent.</strong>
+      <p>${esc(r.familyAlert.reason)}</p>
+      <p class="muted">Tip: alerts need both risk patterns detected <em>and</em> the protected
+      person’s agreement ticked above.</p></div>`;
   }
 };
 
-// ---- Family code word: on-device only, salted hash, masked ----
-// The word itself is never fetched/posted anywhere. Only codeWordStatus
-// (verified/mismatch/missing/not_set) may accompany a check.
+// ---------- family code word: on-device only, salted hash, masked ----------
 const normalize = (v) => String(v).toLowerCase().normalize('NFKD')
   .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 async function sha256(text) {
@@ -253,24 +782,29 @@ async function sha256(text) {
 const storedCode = () => { try { return JSON.parse(localStorage.getItem('rakshavaani.codeWordHash') || 'null'); } catch { return null; } };
 function showStored() {
   $('codeStored').textContent = storedCode()
-    ? 'A code word hash is stored on this device (word itself is not stored or shown).'
-    : 'No code word set on this device yet.';
+    ? 'A code word hash is stored on this device (the word itself is not stored or shown).'
+    : 'No code word set on this device yet — agree one in person with family.';
 }
-localStorage.removeItem('rakshavaani.codeWord'); // purge any legacy plaintext
+try { localStorage.removeItem('rakshavaani.codeWord'); } catch {} // purge any legacy plaintext
 showStored();
 $('codeSave').onclick = async () => {
   const phrase = normalize($('codeWord').value);
-  if (!phrase) { $('codeResult').textContent = 'Type a code word first.'; return; }
+  if (!phrase) { $('codeResult').textContent = 'Type a code word first.'; $('codeWord').focus(); return; }
   const salt = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  localStorage.setItem('rakshavaani.codeWordHash', JSON.stringify({
-    salt, hash: await sha256(salt + ':' + phrase), words: phrase.split(' ').length,
-  }));
+  try {
+    localStorage.setItem('rakshavaani.codeWordHash', JSON.stringify({
+      salt, hash: await sha256(salt + ':' + phrase), words: phrase.split(' ').length,
+    }));
+  } catch {
+    $('codeResult').textContent = 'This browser would not store the hash (private mode?). The word was not sent anywhere.';
+    return;
+  }
   $('codeWord').value = '';
   showStored();
   $('codeResult').textContent = 'Saved as a salted hash on this device only. It was not transmitted anywhere.';
 };
 $('codeClear').onclick = () => {
-  localStorage.removeItem('rakshavaani.codeWordHash');
+  try { localStorage.removeItem('rakshavaani.codeWordHash'); } catch {}
   codeWordStatus = 'not_set'; showStored();
   $('codeResult').textContent = 'Removed from this device.';
 };
@@ -279,8 +813,8 @@ $('codeCheck').onclick = async () => {
   const stored = storedCode();
   const answer = normalize($('codeResponse').value);
   let status, message;
-  if (!stored) { status = 'not_set'; message = '⚠️ NOT SET — agree a code word in person with your family today.'; }
-  else if (!answer) { status = 'missing'; message = '❓ ASK THE CALLER: “What is our family code word?” Do not send money until they answer correctly.'; }
+  if (!stored) { status = 'not_set'; message = 'NOT SET — agree a code word in person with your family today.'; }
+  else if (!answer) { status = 'missing'; message = 'ASK THE CALLER: “What is our family code word?” Do not send money until they answer correctly.'; }
   else {
     const words = answer.split(' ');
     let matched = false;
@@ -289,37 +823,90 @@ $('codeCheck').onclick = async () => {
     }
     status = matched ? 'verified' : 'mismatch';
     message = matched
-      ? '✅ Code word matched on this device. Still call the relative back on their known number before sending money.'
+      ? 'Code word matched on this device. Still call the relative back on their known number before sending money.'
       : (FORGOT.test($('codeResponse').value)
-        ? '🚨 Caller could not recall the code word. Treat as unverified: hang up, call the relative on their known number, pause before you pay.'
-        : '🚨 Code word did NOT match. Treat the caller as an impersonator: hang up, call the relative on their known number. If money left, call 1930.');
+        ? 'Caller could not recall the code word. Treat as unverified: hang up, call the relative on their known number, pause before you pay.'
+        : 'Code word did NOT match. Treat the caller as an impersonator: hang up, call the relative on their known number. If money left, call 1930.');
   }
   codeWordStatus = status;
   $('codeResult').textContent = message;
-  analyze(false); // sends only codeWordStatus, never the word
+  if (input.value.trim()) analyze({}); // sends only codeWordStatus, never the word
 };
 
-// ---- History (opt-in, metadata only) ----
+// ---------- history dashboard (opt-in, metadata only) ----------
 async function loadHistory() {
-  const res = await api('/api/history?limit=20');
-  if (!res.ok) { $('histStats').textContent = 'History unavailable (check access token).'; return; }
-  const { entries, stats } = await res.json();
-  $('histStats').textContent = `${stats.total} saved check(s) · critical ${stats.byLevel.critical} · high ${stats.byLevel.high} · medium ${stats.byLevel.medium} · low ${stats.byLevel.low} · expires after ${stats.ttlDays} days`;
+  const data = await apiOrError('/api/history?limit=20', {}, loadHistory);
+  if (!data) {
+    $('histStats').textContent = 'Saved history could not be loaded (see the message above). Your checks still work.';
+    return;
+  }
+  const { entries, stats } = data;
+  $('histStats').textContent =
+    `${stats.total} saved check(s) · expires after ${stats.ttlDays} days · metadata only, no message text`;
+  $('statHistTotal').textContent = stats.total;
+  $('statHistHigh').textContent = stats.byLevel.critical + stats.byLevel.high;
+  $('statHistMed').textContent = stats.byLevel.medium;
+  $('statHistLow').textContent = stats.byLevel.low;
+  $('histEmpty').hidden = entries.length > 0;
   $('history').innerHTML = entries.map((e) =>
-    `<li><span class="lvl-${esc(e.level)}">${e.score}/100 ${esc(e.level)}</span> · ${esc(e.verdict || '')} · ${esc((e.categories || []).join(', ') || 'no patterns')} · ${esc(e.language || '')} · ${esc(new Date(e.ts).toLocaleString())}</li>`).join('')
-    || '<li class="muted">No saved checks. History is off unless you tick “Save check metadata”.</li>';
+    `<li><span class="lvl-${esc(e.level)}">${e.score}/100 ${esc(e.level)}</span> · ` +
+    `${e.verdict === 'risk_patterns_detected' ? 'risk patterns detected' : 'risk patterns not detected'} · ` +
+    `${esc((e.categories || []).join(', ') || 'no patterns')} · ${esc(e.language || '')} · ` +
+    `${esc(new Date(e.ts).toLocaleString())}</li>`).join('');
 }
 $('histRefresh').onclick = loadHistory;
-$('histClear').onclick = async () => { await api('/api/history', { method: 'DELETE' }); loadHistory(); };
+$('histClear').onclick = async () => {
+  if (!window.confirm('Clear all saved history on this machine? This cannot be undone.')) return;
+  const data = await apiOrError('/api/history', { method: 'DELETE' }, () => $('histClear').click());
+  if (data) { $('histStatus').textContent = 'Saved history cleared.'; loadHistory(); }
+};
 loadHistory();
-analyze(false);
 
-// ---- Dictation (Web Speech) — explicit consent first ----
+// ---------- session / auth-ready stub ----------
+async function loadSession() {
+  try {
+    const { res, body } = await api('/api/session');
+    if (!res.ok || !body) throw new Error('session check failed');
+    if (body.mode === 'token' && body.authenticated) {
+      $('sessionPill').textContent = 'Operator token accepted';
+      $('sessionText').textContent = 'This deployment is protected by an operator token and yours was accepted. ' +
+        'There are still no personal accounts — this token only unlocks the checking service.';
+    } else if (body.mode === 'token') {
+      $('sessionPill').textContent = 'Access token needed';
+      $('sessionText').textContent = 'This deployment is protected by an operator token. Paste it below to use ' +
+        'the checker. There are no personal accounts to sign up for.';
+      $('tokenDetails').open = true;
+    } else {
+      $('sessionPill').textContent = 'No sign-in needed';
+      $('sessionText').textContent = 'This deployment is open (no token set by the operator) and works without ' +
+        'an account. There are no user accounts yet — checks, history and the code word work without signing up.';
+    }
+  } catch {
+    $('sessionPill').textContent = 'Session unknown';
+    $('sessionText').textContent = 'Could not check the session status. You can still try a check above; ' +
+      'if this deployment needs a token, you will be told.';
+  }
+}
+$('apiToken').value = sessionStorage.getItem('rakshavaani.token') || '';
+$('tokenSave').onclick = () => {
+  const t = $('apiToken').value.trim();
+  if (t) sessionStorage.setItem('rakshavaani.token', t);
+  else sessionStorage.removeItem('rakshavaani.token');
+  loadSession().then(loadHistory);
+};
+$('tokenClear').onclick = () => {
+  sessionStorage.removeItem('rakshavaani.token');
+  $('apiToken').value = '';
+  loadSession();
+};
+loadSession();
+
+// ---------- dictation (Web Speech) — explicit consent first ----------
 // Note: browser speech recognition may send audio to the browser vendor.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 $('micConsent').onchange = () => { $('mic').disabled = !$('micConsent').checked || !SR; };
 if (!SR) {
-  $('micStatus').textContent = 'Dictation not available in this browser — paste/type the forwarded message.';
+  $('micStatus').textContent = 'Dictation is not available in this browser — paste or type the forwarded message instead.';
 } else {
   const rec = new SR();
   rec.continuous = true; rec.interimResults = true;
@@ -328,15 +915,17 @@ if (!SR) {
     let interim = '', final = '';
     for (const result of ev.results) (result.isFinal ? final += result[0].transcript : interim += result[0].transcript);
     input.value = (base + ' ' + final + ' ' + interim).trim();
-    clearTimeout(timer); timer = setTimeout(() => analyze(false), 200);
+    $('inputCount').textContent = `${input.value.length} characters`;
+    clearTimeout(timer); timer = setTimeout(() => analyze({}), 250);
   };
-  rec.onend = () => { listening = false; $('mic').textContent = '🎙️ Start dictating'; };
-  rec.onerror = (e) => { $('micStatus').textContent = 'Mic error: ' + e.error; };
+  rec.onend = () => { listening = false; $('mic').textContent = 'Start dictating'; };
+  rec.onerror = (e) => { $('micStatus').textContent = 'Mic problem: ' + e.error + '. You can type or paste instead.'; };
   $('mic').onclick = () => {
     if (!$('micConsent').checked) { $('micStatus').textContent = 'Tick mic consent first.'; return; }
     if (listening) { rec.stop(); return; }
     base = input.value; rec.lang = $('lang').value; listening = true;
-    $('mic').textContent = '⏹️ Stop dictating'; rec.start();
+    $('mic').textContent = 'Stop dictating';
+    try { rec.start(); } catch { $('micStatus').textContent = 'Could not start the mic. You can type or paste instead.'; }
   };
 }
 </script>
