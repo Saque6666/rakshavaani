@@ -137,7 +137,7 @@ const KNOWN_ROUTES = {
   '/api/family-alert/simulate': ['POST'], '/api/codeword/check': ['POST'],
   '/api/guidance': ['GET'], '/api/history': ['GET', 'DELETE'],
 };
-export const VERSION = '4.1.1';
+export const VERSION = '4.1.2';
 export const PORT = Number(process.env.PORT || 4174);
 export const HOST = process.env.HOST || '127.0.0.1'; // localhost by default
 export const history = new HistoryLog(

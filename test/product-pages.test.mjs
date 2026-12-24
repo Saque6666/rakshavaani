@@ -26,7 +26,7 @@ test('product pages return 200 with honest copy', async () => {
     '/contact': [/Contact RakshaVaani/, /no contact-form backend/i, /github\.com\/Saque6666\/rakshavaani/],
     '/profile': [/Your profile/, /no user accounts/i, /local profile/i],
     '/notifications': [/Notifications/, /No notifications yet/, /never message text/i],
-    '/about': [/About RakshaVaani/, /Mohammed Saque N/],
+    '/about': [/About RakshaVaani/, /SAQUE/],
     '/settings': [/Appearance/, /Notifications/, /Export my data/, /Delete all local data/],
     '/help': [/Common questions/, /Money or a code already went/],
   };
@@ -51,11 +51,12 @@ test('brand shell: logo, bell, avatar menu, footer, copyright on every page', as
     assert.match(html, /id="avatarBtn"/, route);
     assert.match(html, /Local profile only — no account/, route);
     assert.match(html, /class="site-footer"/, route);
-    assert.match(html, /© 2026 RakshaVaani · Founded by Mohammed Saque N/, route);
+    assert.match(html, /© 2026 RakshaVaani · SAQUE/, route);
     for (const href of ['/privacy', '/terms', '/contact', '/about', '/profile', '/notifications']) {
       assert.ok(html.includes(`href="${href}"`), `${route} footer/sidebar ${href}`);
     }
-    assert.match(html, /v4\.1\.1/, route);
+    assert.match(html, /v4\.1\.2/, route);
+    assert.doesNotMatch(html, /Mohammed Saque N|Founded by|Founder/, route);
   }
   const [, icon] = await get('/icon.svg');
   assert.match(icon, /<svg/);
@@ -90,5 +91,5 @@ test('no fake social proof or accounts anywhere in product pages', async () => {
     assert.doesNotMatch(html, /create (an )?account|sign up now/i, route);
   }
   const health = await (await fetch(base + '/api/health')).json();
-  assert.equal(health.version, '4.1.1');
+  assert.equal(health.version, '4.1.2');
 });

@@ -123,7 +123,7 @@ test('routes: unknown page is an HTML 404; unknown API stays JSON; HEAD works', 
 
 test('routes: API endpoints still work alongside the pages', async () => {
   const health = await (await fetch(base + '/api/health')).json();
-  assert.deepEqual(health, { ok: true, service: 'rakshavaani', version: '4.1.1' });
+  assert.deepEqual(health, { ok: true, service: 'rakshavaani', version: '4.1.2' });
   const session = await (await fetch(base + '/api/session')).json();
   assert.equal(session.account, null);
   assert.ok((await (await fetch(base + '/api/samples')).json()).samples.length >= 7);

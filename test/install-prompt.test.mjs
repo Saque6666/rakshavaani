@@ -1,4 +1,4 @@
-// Install popup (4.1.1): pure decision logic shipped in
+// Install popup (4.1.2): pure decision logic shipped in
 // public/assets/install-logic.js, popup markup/wiring in the layout +
 // app.js, responsive breakpoints (tablet bottom nav, small-phone header),
 // manifest completeness, ETag revalidation. Cross-device measurements:

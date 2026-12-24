@@ -80,7 +80,7 @@ RAKSHAVAANI_TOKEN=<long-random-token> HOST=0.0.0.0 npm start
   bell with panel + unread badge, avatar/profile menu, Call 1930), desktop
   sidebar, mobile bottom nav, and a full footer (Product / Support /
   Company & legal, GitHub + social placeholders, © 2026 RakshaVaani ·
-  Mohammed Saque N).
+  SAQUE).
 - **First-run onboarding:** 3 welcome steps on Home/Dashboard, dismissible,
   remembered on-device; toasts and confirm dialogs replace raw alerts.
 - **Honest by design:** no fake users/stats/testimonials; the profile is a
@@ -429,4 +429,4 @@ version, and `/`, `/dashboard`, `/check`, `/privacy`, `/terms`, `/contact`,
 - **No contact backend / published support email yet** — Contact routes to
   GitHub issues or copy-to-mail.
 
-© 2026 RakshaVaani · Mohammed Saque N.
+© 2026 RakshaVaani · SAQUE.
