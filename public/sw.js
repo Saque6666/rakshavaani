@@ -7,7 +7,7 @@
      is the empty shell for that route — results live in sessionStorage,
      never in this cache, and share-target query strings are never cached. */
 'use strict';
-const VERSION = '4.1.0';
+const VERSION = '4.1.1';
 const CACHE = `rakshavaani-shell-v${VERSION}`;
 const PAGES = [
   '/', '/dashboard', '/check', '/result', '/history', '/family',
