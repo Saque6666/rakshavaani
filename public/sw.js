@@ -7,7 +7,7 @@
      is the empty shell for that route — results live in sessionStorage,
      never in this cache, and share-target query strings are never cached. */
 'use strict';
-const VERSION = '4.1.2';
+const VERSION = '4.2.0';
 const CACHE = `rakshavaani-shell-v${VERSION}`;
 const PAGES = [
   '/', '/dashboard', '/check', '/result', '/history', '/family',
@@ -22,6 +22,7 @@ const SHELL = [
   '/assets/dashboard.js', '/assets/history.js', '/assets/family.js',
   '/assets/help.js', '/assets/settings.js', '/assets/offline.js',
   '/assets/profile.js', '/assets/notifications.js', '/assets/contact.js',
+  '/assets/sos.js',
   '/icons/icon-192.png', '/icons/icon-512.png',
   '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png',
 ];
@@ -50,6 +51,58 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// Round 3 — real protector push alerts (verdict only, never message text).
+// Showing the notification is itself the delivery receipt: the worker
+// reports it back so the family can see "delivered" in-app.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { /* plain text push */ }
+  const alertId = data.alertId || null;
+  const title = data.title || 'RakshaVaani family alert';
+  const body = data.body || 'A family member checked a suspicious message. Please call them now.';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body, tag: alertId ? `rv-alert-${alertId}` : 'rv-alert',
+      data: { alertId, url: data.url || '/family' },
+      requireInteraction: true,
+    }).then(() => {
+      if (!alertId) return;
+      return fetch(`/api/alerts/${alertId}/received`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ via: 'push' }),
+      }).catch(() => {});
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  const { alertId, url } = event.notification.data || {};
+  event.notification.close();
+  event.waitUntil((async () => {
+    if (alertId) {
+      await fetch(`/api/alerts/${alertId}/ack`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'opened_notification' }),
+      }).catch(() => {});
+    }
+    const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (all.length) { await all[0].focus(); return all[0].navigate(url || '/family'); }
+    return clients.openWindow(url || '/family');
+  })());
+});
+
+// Round 3 — offline SOS background sync: the queue itself lives in the
+// page (localStorage, which workers cannot read), so the worker just tells
+// every open tab to flush its queue when connectivity returns.
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'rakshavaani-sos-sync') {
+    event.waitUntil((async () => {
+      const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of all) client.postMessage({ type: 'RV_FLUSH_SOS' });
+    })());
+  }
 });
 
 self.addEventListener('fetch', (event) => {

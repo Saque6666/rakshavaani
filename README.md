@@ -44,6 +44,55 @@ RAKSHAVAANI_TOKEN=<long-random-token> HOST=0.0.0.0 npm start
 # clients then send:  Authorization: Bearer <token>
 ```
 
+## Round 3 improvements (4.2.0) — CodeWarriors India 2026
+
+Built for the CodeWarriors India 2026 Round 3 (Final Product Improvement):
+three improvements, in build order 1 → 3 → 2. Tests: `node --test`
+(122 tests, 0 fail). Live: https://rakshavaani.vercel.app
+
+1. **Real alert delivery** — the family alert is no longer a simulation.
+   `POST /api/family-alert/send` analyses the message, and when risk
+   patterns are found *and* the protected person consented, it actually
+   delivers a verdict-only alert (never message text): **Web Push** to every
+   protector device that enabled it (RFC 8291 aes128gcm + RFC 8292 VAPID,
+   `src/push.mjs`, zero dependencies), and/or an **SMS-provider webhook**
+   when one is configured, plus a **“Send as SMS from my phone”** button
+   that opens the phone's SMS app with the verdict-only text prefilled.
+   Every attempt is recorded in the delivery log (`GET /api/alerts`) with
+   status queued → sent → delivered → acknowledged / failed, and the
+   protector's device reports back when the notification is shown. The
+   service worker (`public/sw.js`) shows the notification and reports
+   delivery; tapping it acknowledges the alert and opens the Family page.
+   Without VAPID keys the push channel honestly reports `not_configured`
+   and the app falls back to in-app + SMS-from-phone. Set them in Vercel:
+   `RAKSHAVAANI_VAPID_PUBLIC_KEY` / `RAKSHAVAANI_VAPID_PRIVATE_KEY`
+   (generate with `node -e "import('./src/push.mjs').then(m => console.log(m.generateVapidKeys()))"`).
+   Optional SMS webhook: `RAKSHAVAANI_SMS_WEBHOOK_URL`.
+2. **Offline / low-signal SOS** — the Help page has a real SOS button:
+   it captures the device location (with an accuracy band — high ≤50 m,
+   medium ≤150 m, low beyond), and if the device is offline the SOS is
+   **queued on-device with the last-known location and auto-sends on
+   reconnect** (`online` event + Background Sync via the service worker).
+   An SOS carries location + time only — never message text. `POST /api/sos`.
+3. **Real accounts + persistent data** — pilot accounts on the Profile page:
+   create an account with a display name + role, sign in on a second device
+   with the **account ID + pairing code** (shown once; scrypt-hashed,
+   no home-grown passwords, no email). Protector contacts, settings and
+   alert history then follow the account across devices
+   (`GET/PUT /api/account/data`, `GET /api/account/alerts`); sessions last
+   30 days, login is rate-limited (5 attempts / 5 min), and account data is
+   exportable/deletable. The family code word is still never sent to the
+   server — it stays on-device only, by design. This is pilot-grade
+   identity; a managed provider (OIDC / phone-OTP) is the production step
+   (see `docs/AUTH-READY.md`).
+
+Honest limits of this round: push delivery needs the VAPID keys above
+(not yet set on the live deployment, so live push currently reports
+`not_configured` until they are); the SMS webhook needs a provider URL;
+account storage is a file on the deployment (Vercel `/tmp` is ephemeral,
+so accounts/alerts fall back to in-memory storage there — a real database
+is the next step); the SOS needs location permission on the device.
+
 ## Cross-device + install popup (4.1.0)
 
 - **Verified at 360/390px (phone), 768/820px (tablet), 1280/1440px
@@ -148,11 +197,17 @@ history, or in the offline cache. All `/api/*` endpoints are unchanged.
    history** on `/check` — off by default, metadata only, expires in 30 days.
    **Dashboard** (`/dashboard`) summarises this visit + saved checks.
 
-## WhatsApp-forward checker + family alert loop (mock, by design)
+## WhatsApp-forward checker + family alert loop
 
 `src/forward-check.mjs` simulates the product flow end-to-end so UX, verdict
 wording and the protector alert can be tested before a real WhatsApp BSP
-integration exists:
+integration exists. **Since 4.2.0 the same flow also sends a real alert:**
+`POST /api/family-alert/send` reuses the simulation's verdict + consent gate
+(score ≥ 50, or secrecy tell + money/credential/family-emergency ask; no
+consent → no alert, ever) and then actually delivers it via Web Push / SMS
+webhook, with the delivery status recorded and visible on the Family page.
+The practice simulation (`POST /api/family-alert/simulate`) is still there
+for trying the flow without sending anything.
 
 ```
 protected person forwards message / voice note (voluntarily)
@@ -165,9 +220,10 @@ protected person forwards message / voice note (voluntarily)
 ```
 
 Alert rules: score ≥ 50, or secrecy tell + money/credential/family-emergency
-ask. No consent → no alert, ever. Real deployment needs protector opt-in,
-WhatsApp utility/service templates (never marketing), vernacular voice-note
-ASR, and DPDP consent/retention — see validation report §3/§5. Unit-cost
+ask. No consent → no alert, ever. Real delivery (4.2.0) needs VAPID keys for
+push and/or an SMS-provider webhook; WhatsApp utility/service templates
+(never marketing), vernacular voice-note ASR, and DPDP consent/retention
+still apply — see validation report §3/§5. Unit-cost
 note: a text check on WhatsApp + cloud ASR is roughly ₹0.15–0.35, a 60s
 voice check ≈₹0.63; price plans must cap voice checks accordingly.
 
@@ -267,22 +323,37 @@ curl -X POST localhost:4174/api/analyze -H 'content-type: application/json' \
 #    categories, combos, actionPlan, guidance, report:{helpline:"1930",…},
 #    historyEntry:null, historySaved:false}
 
-# Mock WhatsApp-forward → verdict → family alert loop
-curl -X POST localhost:4174/api/whatsapp-forward/simulate \
-  -H 'content-type: application/json' \
-  -d '{"text":"Amma, naan unga paiyan, accident aagiduchu, veetla solladhinga, panam anupunga",
-       "source":"voice_note_transcript","protectedLabel":"Amma",
-       "protectorLabel":"Son (protector)","consentToAlert":true,
-       "codeWordStatus":"mismatch"}'
-# → {mock:true, flow:[…5 steps], verdict, circuitBreaker,
-#    familyAlert:{shouldAlert, status:"mock_sent", alert:{text, actions, …}}, analysis}
+# Real family alert (4.2.0): same verdict + consent gate as the simulation,
+# but actually delivered via push / SMS webhook; delivery status recorded.
+curl -X POST localhost:4174/api/family-alert/send -H 'content-type: application/json' \
+  -d '{"text":"Sir, bank la irundhu pesuren, OTP sollunga","consentToAlert":true,"protectedLabel":"Amma"}'
+# → {mock:false, flow:[…5 steps], verdict, familyAlert:{shouldAlert, status:"sent", reason},
+#    analysis, alert:{id, status:"queued"|"sent", attempts:[{channel, status, detail}]}, alertText}
+
+curl localhost:4174/api/alerts?limit=20        # delivery log (queued/sent/delivered/acknowledged)
+curl -X POST localhost:4174/api/alerts/<id>/received -H 'content-type: application/json' -d '{}'
+curl -X POST localhost:4174/api/alerts/<id>/ack -H 'content-type: application/json' -d '{"action":"called_protector"}'
+
+# Offline SOS (4.2.0): location + time only, never message text
+curl -X POST localhost:4174/api/sos -H 'content-type: application/json' \
+  -d '{"location":{"latitude":12.5,"longitude":79.1,"accuracy":40},"consentToAlert":true}'
+# → {sos:{id, status:"sent", location:{…, accuracyBand:"high"}}, alert}
+
+# Pilot accounts (4.2.0): account ID + pairing code, no password/email
+curl -X POST localhost:4174/api/account/create -H 'content-type: application/json' \
+  -d '{"displayName":"Amma","role":"protected"}'
+# → 201 {account:{id, displayName, role}, pairingCode:"XXX-XXX-XXX", token, warning}
+# Save the pairing code — it is shown once. Then:
+#   -H 'x-rakshavaani-account: <token>' for /api/account/me, /api/account/data (GET/PUT),
+#   /api/account/alerts, /api/account/logout, DELETE /api/account
 
 curl 'localhost:4174/api/guidance?level=critical&moneySent=1'   # freeze/report plan
 curl localhost:4174/api/history?limit=20                        # opt-in metadata only
 curl -X DELETE localhost:4174/api/history                       # wipe history
 curl localhost:4174/api/health                                  # {"ok":true,…}
-curl localhost:4174/api/session                                 # auth-ready stub: mode/authenticated/account:null
+curl localhost:4174/api/session                                 # token/open mode + accountsAvailable:true; with an account token, account:{…}
 curl localhost:4174/api/samples                                 # sample forwards
+curl localhost:4174/api/push/vapid-public-key                   # {configured, publicKey} — false until VAPID keys are set
 # With a token: add  -H 'Authorization: Bearer <RAKSHAVAANI_TOKEN>'
 ```
 
@@ -400,8 +471,10 @@ pause before paying.
 - Rule-based: novel phrasings and heavy ASR errors can still evade; the frozen
   200+200 eval set is the gate before any detection claim, then an
   LLM-assisted layer with rules kept for explainability.
-- WhatsApp checking and protector alerts are a **mock** here: real delivery
+- WhatsApp checking is still pattern-based here: real WhatsApp delivery
   needs a BSP, opt-in templates, consent records and DPDP groundwork.
+  Protector alerts are now real (push / SMS webhook / SMS-from-phone,
+  4.2.0) — push needs VAPID keys set on the deployment.
 - Dictation depends on browser speech recognition (consent-gated); target
   on-device / vernacular ASR for voice notes.
 - Guidance is advisory — it cannot freeze an account or file the 1930 report.
@@ -417,12 +490,17 @@ version, and `/`, `/dashboard`, `/check`, `/privacy`, `/terms`, `/contact`,
 
 ## Honest limitations
 
-- **No real accounts/auth yet** — profile, preferences and notifications are
-  local to the browser; the operator token is an access stub, not sign-in.
-- **Family alert is a practice simulation** — no real protector message is
-  sent; a production version needs protector opt-in and a messaging provider.
-- **No database** — saved history is a metadata-only local log (30-day TTL)
-  on the deployment; it is not per-user.
+- **Pilot accounts (4.2.0)** — pairing-code sign-in, no passwords/email;
+  contacts, settings and alert history sync across devices. Pilot-grade:
+  a managed provider (OIDC / phone-OTP) and a real database are the
+  production steps; on ephemeral hosting the file stores fall back to
+  in-memory storage.
+- **Family alert is real (4.2.0)** — delivered by Web Push / SMS webhook /
+  SMS-from-phone with a visible delivery log; the practice simulation is
+  still available on the Family page for trying the flow.
+- **No database yet** — accounts, alerts, subscriptions and SOS are file
+  stores (30-day TTL where applicable) on the deployment; they are not
+  yet a real per-user database with backups.
 - **Detection is pattern-based** (explainable, deterministic) across
   English/Tamil/Hindi/Tanglish/Hinglish — new fraud wording may not match.
   “Risk patterns not detected” never proves a message is genuine.

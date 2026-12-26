@@ -23,6 +23,25 @@ answers to common questions, and privacy in plain language.</p>
   </div>
 </section>
 
+<section class="card" aria-labelledby="sosTitle">
+  <h2 id="sosTitle">SOS — alert your protector, even with no signal</h2>
+  <p>If you feel unsafe or a fraud is in progress, send an SOS to your protector with your
+    location. If you are offline or on a weak signal, the SOS is <strong>queued on this
+    device</strong> with your last-known location and <strong>auto-sends when you are back
+    online</strong>. An SOS carries location + time only — never message text.</p>
+  <p class="muted" id="sosAccuracy" aria-live="polite">Location unknown — the SOS will go with your last-known location, if any.</p>
+  <div class="row">
+    <button id="sosBtn" class="primary" type="button">Send SOS to my protector</button>
+    <span class="muted" id="sosStatus" role="status" aria-live="polite"></span>
+  </div>
+  <div class="empty" id="sosQueueEmpty"><strong>No SOS queued</strong>
+    Queued SOS messages appear here until they send.</div>
+  <ul class="hist" id="sosQueue"></ul>
+  <p class="muted">Your protector needs push alerts enabled on the
+    <a href="/family">Family page</a> to receive the SOS instantly. If money already left,
+    call your bank first, then <a href="tel:1930">1930</a>.</p>
+</section>
+
 <section class="card" id="guide" aria-labelledby="guideTitle">
   <h2 id="guideTitle">New here? A 1-minute guide</h2>
   <div id="wizard">
@@ -74,8 +93,9 @@ answers to common questions, and privacy in plain language.</p>
   <details>
     <summary>What does a protector alert contain?</summary>
     <p>The verdict only — score, pattern types and time. Never the message text, never codes
-      or account numbers, and only with the protected person’s agreement. The flow on the
-      Family page is a practice simulation; no real message is sent.</p>
+      or account numbers, and only with the protected person’s agreement. Protectors who
+      enable push on the Family page get a real alert on their device, with delivery shown
+      in-app; you can also send the same verdict-only alert as a real SMS from your phone.</p>
   </details>
   <details>
     <summary>Can I install RakshaVaani like an app?</summary>
@@ -90,7 +110,8 @@ answers to common questions, and privacy in plain language.</p>
     <li>You choose what to paste or share. RakshaVaani does not read your chats and does not listen to calls.</li>
     <li>History is off by default; saved checks are metadata only, never message text.</li>
     <li>The family code word never leaves this device; only matched / did-not-match can accompany a check.</li>
-    <li>Protector alerts carry the verdict only — never the message text. The family flow here is a practice simulation.</li>
+    <li>Protector alerts carry the verdict only — never the message text. Enable push on the Family page for real delivery, or send the alert as an SMS from your phone.</li>
+    <li>An SOS carries your location + time only, and is queued on-device when offline until it can send.</li>
     <li>The offline copy of the app shell stores no check payloads and no history.</li>
     <li>“Risk patterns not detected” never proves a message is genuine. Pause before you pay.</li>
   </ul>

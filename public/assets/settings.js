@@ -59,12 +59,12 @@ async function loadSession() {
     } else if (body.mode === 'token') {
       $('sessionPill').textContent = 'Access token needed';
       $('sessionText').textContent = 'This deployment is protected by an operator token. Paste it below to use '
-        + 'the checker. There are no personal accounts to sign up for.';
+        + 'the checker. Personal accounts are separate — create or sign in on the Profile page.';
       $('tokenDetails').open = true;
     } else {
       $('sessionPill').textContent = 'No sign-in needed';
       $('sessionText').textContent = 'This deployment is open (no token set by the operator) and works without '
-        + 'an account. There are no user accounts yet — checks, history and the code word work without signing up.';
+        + 'an account. You can still create an optional account on the Profile page to sync contacts and settings — checks, history and the code word work without signing up.';
     }
   } catch {
     $('sessionPill').textContent = 'Session unknown';
@@ -92,18 +92,28 @@ loadSession();
 (function productSettings() {
   const p = loadProfile();
   $('settingsProfileLine').textContent = p.name
-    ? `Signed in locally as ${p.name} — a local profile on this device only, no account.`
-    : 'Guest on this device — add a display name on the Profile page. No account, no sign-in.';
+    ? `Signed in locally as ${p.name} — a local profile on this device only (an optional account on the Profile page syncs contacts and settings).`
+    : 'Guest on this device — add a display name on the Profile page. An optional account syncs contacts and settings.';
   applyTheme();
   document.querySelectorAll('input[name="themeChoice"]').forEach((r) => {
-    r.onchange = () => { setTheme(r.value); toast(`Theme: ${r.value === 'system' ? 'match this device' : r.value}.`); };
+    r.onchange = () => { setTheme(r.value); syncSettingsToAccount(); toast(`Theme: ${r.value === 'system' ? 'match this device' : r.value}.`); };
   });
   const toggle = $('notifyChecksToggle');
   toggle.checked = loadPrefs().notifyChecks !== false;
   toggle.onchange = () => {
     savePrefs({ notifyChecks: toggle.checked });
+    syncSettingsToAccount();
     toast(toggle.checked ? 'On-device check notices on.' : 'On-device check notices off.');
   };
+  // Round 3 — if signed in, preferences follow the account to other devices.
+  async function syncSettingsToAccount() {
+    try {
+      if (!window.RV.accountToken()) return;
+      const prefs = loadPrefs();
+      await window.RV.api('/api/account/data', { method: 'PUT',
+        body: JSON.stringify({ settings: { theme: prefs.theme, lang: prefs.lang, notifyChecks: prefs.notifyChecks } }) });
+    } catch { /* settings still work locally; sync is best-effort */ }
+  }
   $('exportDataBtn').onclick = async () => {
     await exportLocalData();
     $('dataStatus').textContent = 'Export downloaded as rakshavaani-my-data.json.';

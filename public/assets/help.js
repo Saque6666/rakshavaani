@@ -1,5 +1,11 @@
 'use strict';
 /* /help — 1-minute onboarding guide. */
+// SOS lives in its own script (assets/sos.js): load it for this page.
+(function loadSos() {
+  const s = document.createElement('script');
+  s.src = '/assets/sos.js'; s.defer = true;
+  document.head.appendChild(s);
+})();
 const { $, esc } = window.RV;
 const WIZARD = [
   { title: 'What RakshaVaani does',

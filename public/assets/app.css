@@ -260,3 +260,9 @@ dialog .row button{width:auto;flex:1 1 auto}
   .install-prompt{left:8px;right:8px;padding:14px;gap:10px}
   .install-prompt-mark{width:40px;height:40px}
 }
+
+/* Round 3 (4.2.0): alert delivery status + SOS. */
+#sosBtn{font-size:1.1rem;padding:14px 22px}
+.hist li .pill{margin-left:6px}
+#alertLog li, #contactList li{margin-bottom:10px}
+#alertLog ul, #sosQueue li ul{margin:6px 0 0 18px;list-style:disc}

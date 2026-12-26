@@ -92,10 +92,10 @@ test('UI: family alert flow is explicit, consent-gated, verdict-only', async () 
   assert.match(html, /Step 4/);
 });
 
-test('UI: auth-ready, no fake accounts, verdict wording, no banned claims', async () => {
+test('UI: accounts optional, no fake accounts, verdict wording, no banned claims', async () => {
   const html = await getHtml();
   assert.match(html, /Account &amp; sign-in/);
-  assert.match(html, /no user accounts/i);
+  assert.match(html, /no account needed/i);
   assert.match(html, /Operator access token/);
   assert.doesNotMatch(html, /create (an )?account|sign up now|register now/i);
   assert.match(html, /risk patterns detected/i);
@@ -135,7 +135,7 @@ test('session stub: open mode, no account; token mode reports auth state', async
   const open = await (await fetch(base + '/api/session')).json();
   assert.deepEqual(
     { mode: open.mode, authenticated: open.authenticated, account: open.account, accountsAvailable: open.accountsAvailable },
-    { mode: 'open', authenticated: true, account: null, accountsAvailable: false },
+    { mode: 'open', authenticated: true, account: null, accountsAvailable: true },
   );
   const anon = await (await fetch(tokenBase + '/api/session')).json();
   assert.equal(anon.mode, 'token');

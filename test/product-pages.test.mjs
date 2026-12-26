@@ -24,7 +24,7 @@ test('product pages return 200 with honest copy', async () => {
     '/privacy': [/Privacy Policy/, /history is off by default/i, /does not\s+read your chats/i],
     '/terms': [/Terms of Use/, /not a guarantee/i, /never proves a message is\s+genuine/i],
     '/contact': [/Contact RakshaVaani/, /no contact-form backend/i, /github\.com\/Saque6666\/rakshavaani/],
-    '/profile': [/Your profile/, /no user accounts/i, /local profile/i],
+    '/profile': [/Your profile/, /optional account|account ID \+ pairing code/i, /local profile/i],
     '/notifications': [/Notifications/, /No notifications yet/, /never message text/i],
     '/about': [/About RakshaVaani/, /SAQUE/],
     '/settings': [/Appearance/, /Notifications/, /Export my data/, /Delete all local data/],
@@ -49,13 +49,13 @@ test('brand shell: logo, bell, avatar menu, footer, copyright on every page', as
     assert.match(html, /id="bellPanel"/, route);
     assert.match(html, /No notifications yet/, route); // bell empty state
     assert.match(html, /id="avatarBtn"/, route);
-    assert.match(html, /Local profile only — no account/, route);
+    assert.match(html, /Local profile — optional account on the Profile page\./, route);
     assert.match(html, /class="site-footer"/, route);
     assert.match(html, /© 2026 RakshaVaani · SAQUE/, route);
     for (const href of ['/privacy', '/terms', '/contact', '/about', '/profile', '/notifications']) {
       assert.ok(html.includes(`href="${href}"`), `${route} footer/sidebar ${href}`);
     }
-    assert.match(html, /v4\.1\.2/, route);
+    assert.match(html, /v4\.2\.0/, route);
     assert.doesNotMatch(html, /Mohammed Saque N|Founded by|Founder/, route);
   }
   const [, icon] = await get('/icon.svg');
@@ -85,11 +85,16 @@ test('onboarding, toasts, confirm dialog and theme wired in shell', async () => 
 });
 
 test('no fake social proof or accounts anywhere in product pages', async () => {
-  for (const route of ['/', '/about', '/profile', '/contact', '/privacy', '/terms']) {
+  // Accounts are a real Round 3 feature, offered on the Profile page only —
+  // no other page markets sign-up, and no page carries fake social proof.
+  for (const route of ['/', '/about', '/contact', '/privacy', '/terms']) {
     const [, html] = await get(route);
     assert.doesNotMatch(html, /testimonial|trusted by|\d+\+? (users|customers|families protected)/i, route);
     assert.doesNotMatch(html, /create (an )?account|sign up now/i, route);
   }
+  const [, profile] = await get('/profile');
+  assert.match(profile, /Create my account/);
+  assert.match(profile, /account ID \+ pairing code/);
   const health = await (await fetch(base + '/api/health')).json();
-  assert.equal(health.version, '4.1.2');
+  assert.equal(health.version, '4.2.0');
 });

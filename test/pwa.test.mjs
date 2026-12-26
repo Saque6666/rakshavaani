@@ -22,11 +22,11 @@ before(async () => {
 });
 after(() => server.close());
 
-test('version bumped consistently to 4.1.2', async () => {
-  assert.equal(VERSION, '4.1.2');
+test('version bumped consistently to 4.2.0', async () => {
+  assert.equal(VERSION, '4.2.0');
   assert.equal(pkg.version, VERSION);
   const health = await (await fetch(base + '/api/health')).json();
-  assert.equal(health.version, '4.1.2');
+  assert.equal(health.version, '4.2.0');
 });
 
 test('manifest: installable, icons, shortcuts, share target', async () => {
@@ -71,7 +71,7 @@ test('service worker: offline shell, API network-only, never caches payloads', a
   assert.equal(res.headers.get('service-worker-allowed'), '/');
   const sw = await res.text();
   assert.match(sw, /rakshavaani-shell-v\$\{VERSION\}/);
-  assert.match(sw, /const VERSION = '4\.1\.2'/);
+  assert.match(sw, /const VERSION = '4\.2\.0'/);
   for (const asset of ['/', '/dashboard', '/check', '/result', '/history', '/family',
     '/help', '/settings', '/install', '/about', '/privacy', '/terms', '/contact',
     '/profile', '/notifications', '/offline', '/assets/app.css',

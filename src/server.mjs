@@ -21,7 +21,7 @@
 // /index.html → /, /offline.html → /offline, trailing-slash redirects).
 // API:
 //   GET    /api/health
-//   GET    /api/session                 (auth-ready stub: token/open mode, no accounts yet)
+//   GET    /api/session                 (token/open mode; pilot accounts available)
 //   GET    /api/samples
 //   POST   /api/analyze                 {text, codeWordStatus?, moneySent?, otpShared?, save?}
 //   POST   /api/whatsapp-forward/simulate  (mock forward → verdict → family alert)
@@ -38,6 +38,10 @@ import { analyzeTranscript, SAMPLES } from './detector.mjs';
 import { actionPlan, REPORT } from './guidance.mjs';
 import { HistoryLog } from './history.mjs';
 import { simulateForwardCheck } from './forward-check.mjs';
+import { AlertStore, SubscriptionStore, alertText, deliverAlert, sendSmsWebhook } from './alerts.mjs';
+import { validSubscription, vapidKeysFromEnv } from './push.mjs';
+import { makeSos, validLocation, SosLog } from './sos.mjs';
+import { AccountStore } from './accounts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(here, '..', 'public');
@@ -71,6 +75,7 @@ const STATIC_FILES = {
   '/assets/profile.js': { file: 'assets/profile.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
   '/assets/notifications.js': { file: 'assets/notifications.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
   '/assets/contact.js': { file: 'assets/contact.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
+  '/assets/sos.js': { file: 'assets/sos.js', type: 'text/javascript; charset=utf-8', cache: 'public, max-age=3600, stale-while-revalidate=86400' },
 };
 // Multi-page routes: one view file per module, rendered into the shared
 // layout with the matching nav item marked aria-current="page".
@@ -107,7 +112,7 @@ export const PAGE_ROUTES = {
     description: 'What RakshaVaani does and does not do: an explainable pre-payment circuit-breaker for English, Tamil, Hindi, Tanglish and Hinglish messages.' },
   '/privacy': { file: 'pages/privacy.html', nav: 'privacy',
     title: 'Privacy Policy — RakshaVaani',
-    description: 'RakshaVaani privacy: you choose what to forward, history is off by default and metadata-only, the family code word never leaves your device, no accounts.' },
+    description: 'RakshaVaani privacy: you choose what to forward, history is off by default and metadata-only, the family code word never leaves your device; accounts are optional.' },
   '/terms': { file: 'pages/terms.html', nav: 'terms',
     title: 'Terms of Use — RakshaVaani',
     description: 'RakshaVaani terms: guidance, not a guarantee. Risk patterns not detected never proves a message is genuine — pause before you pay.' },
@@ -116,7 +121,7 @@ export const PAGE_ROUTES = {
     description: 'Contact RakshaVaani: questions, fraud patterns to add, bug reports — via the public GitHub project.' },
   '/profile': { file: 'pages/profile.html', nav: 'profile', script: '/assets/profile.js',
     title: 'Your profile — RakshaVaani',
-    description: 'Your local RakshaVaani profile on this device. No account, no sign-in — name and role stay on this device.' },
+    description: 'Your RakshaVaani profile: a local profile on this device, plus an optional account (account ID + pairing code) that syncs contacts and settings.' },
   '/notifications': { file: 'pages/notifications.html', nav: 'notifications', script: '/assets/notifications.js',
     title: 'Notifications — RakshaVaani',
     description: 'On-device RakshaVaani notifications: check verdicts and scores only, never message text.' },
@@ -136,13 +141,32 @@ const KNOWN_ROUTES = {
   '/api/analyze': ['POST'], '/api/whatsapp-forward/simulate': ['POST'],
   '/api/family-alert/simulate': ['POST'], '/api/codeword/check': ['POST'],
   '/api/guidance': ['GET'], '/api/history': ['GET', 'DELETE'],
+  // Round 3 (4.2.0): real alert delivery, offline SOS, pilot accounts.
+  '/api/push/vapid-public-key': ['GET'],
+  '/api/push/subscribe': ['POST'], '/api/push/unsubscribe': ['POST'],
+  '/api/family-alert/send': ['POST'],
+  '/api/alerts': ['GET'],
+  '/api/sos': ['GET', 'POST'],
+  '/api/account/create': ['POST'], '/api/account/login': ['POST'],
+  '/api/account/logout': ['POST'], '/api/account/me': ['GET'],
+  '/api/account/data': ['GET', 'PUT'], '/api/account/alerts': ['GET'],
+  '/api/account': ['DELETE'],
 };
-export const VERSION = '4.1.2';
+export const VERSION = '4.2.0';
 export const PORT = Number(process.env.PORT || 4174);
 export const HOST = process.env.HOST || '127.0.0.1'; // localhost by default
 export const history = new HistoryLog(
   process.env.RAKSHAVAANI_HISTORY || join(here, '..', 'data', 'history.jsonl'),
 );
+export const alerts = new AlertStore(process.env.RAKSHAVAANI_ALERTS || join(here, '..', 'data', 'alerts.json'));
+export const subscriptions = new SubscriptionStore(process.env.RAKSHAVAANI_PUSH_SUBSCRIPTIONS || join(here, '..', 'data', 'push-subscriptions.json'));
+export const sosLog = new SosLog(process.env.RAKSHAVAANI_SOS || join(here, '..', 'data', 'sos.jsonl'));
+export const accounts = new AccountStore(process.env.RAKSHAVAANI_ACCOUNTS || join(here, '..', 'data', 'accounts.json'));
+// Aliases used by the Round 3 route handlers below.
+const alertStore = alerts;
+const subscriptionStore = subscriptions;
+const accountStore = accounts;
+const sosLogStore = sosLog;
 
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
@@ -192,6 +216,20 @@ function tokenOk(req, token) {
   const a = Buffer.from(String(presented));
   const b = Buffer.from(token);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Pilot-account identity for this request (header x-rakshavaani-account), or null. */
+async function accountFromReq(req, store = accounts) {
+  const t = req.headers['x-rakshavaani-account'];
+  if (!t || typeof t !== 'string') return null;
+  return store.accountForToken(t);
+}
+
+/** Optional protector phone: digits and a leading +, 7–15 chars. */
+function validPhone(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const s = String(v).replace(/[\s()-]/g, '');
+  return /^\+?\d{7,15}$/.test(s) ? s : false;
 }
 
 /** Fixed-window per-IP rate limiter. Returns retryAfterSeconds or 0. */
@@ -296,14 +334,18 @@ export function createAppServer({
       } else if (req.method === 'GET' && path === '/api/health') {
         json(res, 200, { ok: true, service: 'rakshavaani', version: VERSION });
       } else if (req.method === 'GET' && path === '/api/session') {
-        // Auth-ready stub (see docs/AUTH-READY.md): reports only whether this
-        // deployment is token-protected and whether the presented token is
-        // valid. There are no user accounts yet — account is always null.
+        // Round 3 (4.2.0): pilot accounts exist now. Anonymous callers still
+        // get account: null; a valid account token returns the public account.
+        const account = await accountFromReq(req, accountStore);
         json(res, 200, {
           ok: true, version: VERSION,
           mode: token ? 'token' : 'open',
           authenticated: token ? tokenOk(req, token) : true,
-          account: null, accountsAvailable: false,
+          account,
+          accountsAvailable: true,
+          pushConfigured: Boolean(vapidKeysFromEnv()),
+          alertStorage: alertStore.storage,
+          accountStorage: accountStore.storage,
         });
       } else if (req.method === 'GET' && path === '/api/samples') {
         json(res, 200, { samples: SAMPLES });
@@ -360,6 +402,173 @@ export function createAppServer({
           otpShared: truthy(body.otpShared),
           codeWordStatus: CODEWORD_STATUSES.includes(body.codeWordStatus) ? body.codeWordStatus : undefined,
         }));
+      } else if (req.method === 'GET' && path === '/api/push/vapid-public-key') {
+        const keys = vapidKeysFromEnv();
+        json(res, 200, { configured: Boolean(keys), publicKey: keys ? keys.publicKey : null });
+      } else if (req.method === 'POST' && path === '/api/push/subscribe') {
+        const body = await readJson(req);
+        const err = validSubscription(body.subscription);
+        if (err) return json(res, 400, { error: err, code: 'invalid_subscription' });
+        const account = await accountFromReq(req, accountStore);
+        await subscriptionStore.add(body.subscription, account ? account.id : null);
+        json(res, 200, { ok: true, subscribed: true, pushConfigured: Boolean(vapidKeysFromEnv()) });
+      } else if (req.method === 'POST' && path === '/api/push/unsubscribe') {
+        const body = await readJson(req);
+        if (typeof body.endpoint !== 'string') {
+          return json(res, 400, { error: 'body.endpoint (string) is required', code: 'endpoint_required' });
+        }
+        await subscriptionStore.remove(body.endpoint);
+        json(res, 200, { ok: true, subscribed: false });
+      } else if (req.method === 'POST' && path === '/api/family-alert/send') {
+        // Real delivery (Round 3): same verdict + consent gate as the
+        // simulation, but the alert is actually sent via Web Push / SMS
+        // webhook and its delivery status is recorded and returned.
+        const body = await readJson(req);
+        if ('codeWord' in body || 'codeWordResponse' in body) {
+          return json(res, 400, {
+            error: 'code word is on-device only and must never be transmitted; send codeWordStatus instead',
+            code: 'codeword_must_not_be_transmitted',
+          });
+        }
+        if (typeof body.text !== 'string' || !body.text.trim()) {
+          return json(res, 400, { error: 'body.text (string) is required', code: 'text_required' });
+        }
+        const phone = validPhone(body.protectorPhone);
+        if (phone === false) {
+          return json(res, 400, { error: 'protectorPhone must be a phone number (7–15 digits)', code: 'invalid_phone' });
+        }
+        const account = await accountFromReq(req, accountStore);
+        const simulated = simulateForwardCheck({
+          text: body.text, source: body.source,
+          protectedLabel: typeof body.protectedLabel === 'string' ? body.protectedLabel.slice(0, 60) : undefined,
+          protectorLabel: typeof body.protectorLabel === 'string' ? body.protectorLabel.slice(0, 60) : undefined,
+          consentToAlert: truthy(body.consentToAlert),
+          moneySent: truthy(body.moneySent), otpShared: truthy(body.otpShared),
+          codeWordStatus: CODEWORD_STATUSES.includes(body.codeWordStatus) ? body.codeWordStatus : undefined,
+        });
+        if (!simulated.familyAlert.shouldAlert) {
+          return json(res, 200, { ...simulated, mock: false, alert: null });
+        }
+        // The simulation's wording is mock wording — a real send must not
+        // claim "mock" anywhere in its response.
+        simulated.familyAlert.status = 'sent';
+        simulated.familyAlert.alert = null; // the real record is top-level `alert`
+        const alertStep = simulated.flow.find((f) => f.id === 'family_alert');
+        if (alertStep) alertStep.label = 'Family alert loop: protector alerted for real — delivery status below';
+        simulated.disclaimer = 'Real alert: the verdict only was sent to the protector — never the message text, codes or account numbers. Delivery status is shown on the Family page.';
+        const record = await alertStore.create({
+          kind: 'family-alert', analysis: simulated.analysis,
+          protectedLabel: body.protectedLabel, protectorLabel: body.protectorLabel,
+          accountId: account ? account.id : null,
+        });
+        const delivered = await deliverAlert(alertStore, record, {
+          analysis: simulated.analysis,
+          subscriptions: await subscriptionStore.list(account ? account.id : undefined),
+          smsTo: phone,
+        });
+        json(res, 200, { ...simulated, mock: false, alert: delivered,
+          alertText: alertText({ analysis: simulated.analysis, protectedLabel: body.protectedLabel }) });
+      } else if (req.method === 'GET' && path === '/api/alerts') {
+        const account = await accountFromReq(req, accountStore);
+        const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 50) || 50));
+        json(res, 200, { alerts: await alertStore.list(limit, account ? account.id : undefined),
+          storage: alertStore.storage });
+      } else if (req.method === 'POST' && path.startsWith('/api/alerts/')) {
+        const [, , , id, action] = path.split('/');
+        const body = action === 'ack' || action === 'channel-sent' ? await readJson(req) : {};
+        let updated = null;
+        if (action === 'received') updated = await alertStore.markReceived(id, body.via ?? 'push');
+        else if (action === 'ack') updated = await alertStore.acknowledge(id, typeof body.action === 'string' ? body.action.slice(0, 40) : null);
+        else if (action === 'channel-sent' && ['sms-phone', 'sms-webhook', 'push'].includes(body.channel)) {
+          updated = await alertStore.addAttempt(id, { channel: body.channel, status: 'sent',
+            detail: body.detail ? String(body.detail).slice(0, 200) : 'Confirmed in-app by the family.' });
+          if (updated && updated.status === 'queued') updated = await alertStore.update(id, { status: 'sent' });
+        }
+        if (!updated) return json(res, 404, { error: 'alert not found', code: 'not_found' });
+        json(res, 200, { alert: updated });
+      } else if (req.method === 'POST' && path === '/api/sos') {
+        const body = await readJson(req);
+        let sos;
+        try {
+          sos = makeSos({ location: body.location, verdictRef: typeof body.verdictRef === 'string' ? body.verdictRef.slice(0, 80) : null,
+            protectedLabel: typeof body.protectedLabel === 'string' ? body.protectedLabel.slice(0, 60) : null });
+        } catch (err) {
+          return json(res, 400, { error: err.message, code: 'invalid_sos' });
+        }
+        sos.status = 'sent';
+        sos.sentAt = new Date().toISOString();
+        await sosLogStore.append(sos);
+        // An SOS also fires the family alert pipeline (verdict-only, consent
+        // required) so the protector actually gets it.
+        let alert = null;
+        if (truthy(body.consentToAlert)) {
+          const account = await accountFromReq(req, accountStore);
+          const analysis = { verdict: 'sos', verdictLabel: 'SOS raised', score: 100, level: 'critical',
+            categories: ['sos'] };
+          const record = await alertStore.create({ kind: 'sos', analysis,
+            protectedLabel: body.protectedLabel, protectorLabel: body.protectorLabel,
+            accountId: account ? account.id : null });
+          alert = await deliverAlert(alertStore, record, {
+            analysis, subscriptions: await subscriptionStore.list(account ? account.id : undefined),
+            smsTo: validPhone(body.protectorPhone) || null,
+          });
+        }
+        json(res, 200, { sos, alert });
+      } else if (req.method === 'GET' && path === '/api/sos') {
+        const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 50) || 50));
+        json(res, 200, { sos: await sosLogStore.list(limit), storage: sosLogStore.storage });
+      } else if (req.method === 'POST' && path === '/api/account/create') {
+        const body = await readJson(req);
+        try {
+          const created = await accountStore.create({ displayName: body.displayName, role: body.role });
+          json(res, 201, { ...created, storage: accountStore.storage,
+            warning: 'Save the pairing code now — it is shown once and cannot be recovered. It is the only way to sign in on another device.' });
+        } catch (err) {
+          json(res, 400, { error: err.message, code: 'invalid_account' });
+        }
+      } else if (req.method === 'POST' && path === '/api/account/login') {
+        const body = await readJson(req);
+        const result = await accountStore.login(body.accountId, body.pairingCode);
+        if (result.error) {
+          return json(res, result.rateLimited ? 429 : 401,
+            { error: result.error, code: result.rateLimited ? 'rate_limited' : 'invalid_login' });
+        }
+        json(res, 200, { ...result, storage: accountStore.storage });
+      } else if (req.method === 'POST' && path === '/api/account/logout') {
+        const t = req.headers['x-rakshavaani-account'];
+        if (typeof t === 'string') await accountStore.logout(t);
+        json(res, 200, { ok: true });
+      } else if (req.method === 'GET' && path === '/api/account/me') {
+        const account = await accountFromReq(req, accountStore);
+        if (!account) return json(res, 401, { error: 'sign in with your account ID + pairing code', code: 'unauthorized' });
+        json(res, 200, { account });
+      } else if (req.method === 'GET' && path === '/api/account/data') {
+        const account = await accountFromReq(req, accountStore);
+        if (!account) return json(res, 401, { error: 'sign in with your account ID + pairing code', code: 'unauthorized' });
+        json(res, 200, { data: await accountStore.getData(account.id), storage: accountStore.storage });
+      } else if (req.method === 'PUT' && path === '/api/account/data') {
+        const account = await accountFromReq(req, accountStore);
+        if (!account) return json(res, 401, { error: 'sign in with your account ID + pairing code', code: 'unauthorized' });
+        const body = await readJson(req);
+        if ('codeWord' in body || 'codeWordHash' in body) {
+          return json(res, 400, { error: 'the family code word must never be sent to the server', code: 'codeword_must_not_be_transmitted' });
+        }
+        try {
+          json(res, 200, { data: await accountStore.setData(account.id, body), storage: accountStore.storage });
+        } catch (err) {
+          json(res, 400, { error: err.message, code: 'invalid_account_data' });
+        }
+      } else if (req.method === 'GET' && path === '/api/account/alerts') {
+        const account = await accountFromReq(req, accountStore);
+        if (!account) return json(res, 401, { error: 'sign in with your account ID + pairing code', code: 'unauthorized' });
+        const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 50) || 50));
+        json(res, 200, { alerts: await alertStore.list(limit, account.id), storage: alertStore.storage });
+      } else if (req.method === 'DELETE' && path === '/api/account') {
+        const account = await accountFromReq(req, accountStore);
+        if (!account) return json(res, 401, { error: 'sign in with your account ID + pairing code', code: 'unauthorized' });
+        const t = req.headers['x-rakshavaani-account'];
+        if (typeof t === 'string') await accountStore.logout(t);
+        json(res, 200, { ok: true, deleted: await accountStore.deleteAccount(account.id) });
       } else if (req.method === 'POST' && path === '/api/codeword/check') {
         // Deliberately gone: comparing on the server would mean transmitting
         // the code word. The UI compares on-device against a stored hash.

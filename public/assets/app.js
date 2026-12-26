@@ -40,11 +40,46 @@ if ($('textSize')) $('textSize').onclick = () =>
 
 // ---------- API with timeout + friendly errors ----------
 const authHeaders = () => {
+  const headers = {};
   try {
     const t = sessionStorage.getItem('rakshavaani.token');
-    return t ? { authorization: 'Bearer ' + t } : {};
-  } catch { return {}; }
+    if (t) headers.authorization = 'Bearer ' + t;
+  } catch { /* ignore */ }
+  try {
+    const at = localStorage.getItem('rakshavaani.accountToken');
+    if (at) headers['x-rakshavaani-account'] = at;
+  } catch { /* ignore */ }
+  return headers;
 };
+// Round 3 — pilot accounts (see src/accounts.mjs): pairing-code sign-in,
+// no passwords. The token lives in localStorage so the account follows the
+// browser; sign out removes it.
+function accountToken() {
+  try { return localStorage.getItem('rakshavaani.accountToken') || null; } catch { return null; }
+}
+function setAccountToken(token) {
+  try {
+    if (token) localStorage.setItem('rakshavaani.accountToken', token);
+    else localStorage.removeItem('rakshavaani.accountToken');
+  } catch { /* ignore */ }
+}
+async function accountMe() {
+  if (!accountToken()) return null;
+  try {
+    const { res, body } = await api('/api/account/me');
+    if (!res.ok) { if (res.status === 401) setAccountToken(null); return null; }
+    return body.account;
+  } catch { return null; }
+}
+// Round 3 — offline SOS: the service worker cannot read localStorage, so it
+// asks open tabs to flush their SOS queue when a background sync fires.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'RV_FLUSH_SOS') {
+      window.dispatchEvent(new CustomEvent('rv:flush-sos'));
+    }
+  });
+}
 let lastRetry = null;
 function showError(title, text, retry) {
   if (!$('errorBanner')) return;
@@ -192,7 +227,7 @@ async function loadHistoryInto({ limit = 20 } = {}) {
 
 window.RV = { $, esc, api, apiOrError, showError, hideError, setBusy, applyTextSize, setTextSize,
   saveLastCheck, loadLastCheck, clearLastCheck, recordVisit, loadVisit,
-  codeWordStatus, setCodeWordStatus, loadHistoryInto };
+  codeWordStatus, setCodeWordStatus, loadHistoryInto, accountToken, setAccountToken, accountMe };
 Object.assign(window.RV, { toast, confirmAction, loadProfile, saveProfile, initials,
   refreshProfileUI, loadNotifications, saveNotifications, addNotification, refreshBell,
   applyTheme, setTheme, loadPrefs, savePrefs, exportLocalData, deleteLocalData });

@@ -1,7 +1,8 @@
 <p class="eyebrow">Settings</p>
 <h1>Settings &amp; privacy controls</h1>
 <p class="lede">Profile, appearance, notifications, what is kept on this device, and operator access.
-RakshaVaani works without an account — there are no user accounts yet.</p>
+RakshaVaani works without an account — but you can sign in on the
+<a href="/profile">Profile page</a> so contacts and settings follow you to another device.</p>
 
 <section class="card" aria-labelledby="displayTitle">
   <h2 id="displayTitle">Display</h2>
@@ -13,7 +14,7 @@ RakshaVaani works without an account — there are no user accounts yet.</p>
 
 <section class="card" aria-labelledby="profileTitle">
   <h2 id="profileTitle">Profile</h2>
-  <p class="muted" id="settingsProfileLine">Local profile on this device only — no account, no sign-in.</p>
+  <p class="muted" id="settingsProfileLine">Local profile on this device only — an optional account on the Profile page syncs contacts and settings.</p>
   <div class="row"><a class="btnlink" href="/profile">Edit profile</a>
   <a class="btnlink" href="/notifications">Notifications</a></div>
 </section>
@@ -33,8 +34,9 @@ RakshaVaani works without an account — there are no user accounts yet.</p>
   <label class="check"><input type="checkbox" id="notifyChecksToggle">
     <span><strong>On-device check notices</strong> <span class="muted">— a short notice (verdict and score only,
     never message text) in Notifications after each check on this device</span></span></label>
-  <p class="muted">RakshaVaani sends no push notifications and no email. Protector alerts are a
-  practice simulation on the <a href="/family">Family page</a> — no real alert is sent.</p>
+  <p class="muted">RakshaVaani sends no push notifications and no email unless you enable
+  push alerts on the <a href="/family">Family page</a> — then a protector gets a real
+  verdict-only alert, with delivery shown in-app.</p>
 </section>
 
 <section class="card" aria-labelledby="deviceTitle">
@@ -84,9 +86,7 @@ RakshaVaani works without an account — there are no user accounts yet.</p>
 <section class="card" id="account" aria-labelledby="accountTitle">
   <h2 id="accountTitle">Account &amp; sign-in</h2>
   <p><span class="pill" id="sessionPill">Checking session…</span></p>
-  <p id="sessionText" class="muted">RakshaVaani works without an account. There are no user accounts
-    yet, and we will not pretend otherwise: checks, history and the code word all work on this device /
-    this deployment without signing up.</p>
+  <p id="sessionText" class="muted">RakshaVaani works without an account. You can create an optional account on the Profile page to sync contacts and settings — checks, history and the code word all work on this device / this deployment without signing up.</p>
   <details id="tokenDetails">
     <summary>Operator access token (only if whoever runs this server gave you one)</summary>
     <p class="muted">Some deployments protect the checking service with a shared token. If you were given

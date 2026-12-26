@@ -7,7 +7,10 @@
   <h2 id="familyTitle">Family alert: let a trusted person help</h2>
   <p>Many frauds work by rushing one person alone. RakshaVaani’s family flow brings in a
     <strong>protector</strong> — an adult child or trusted person — <em>before</em> money moves.
-    This page runs a <strong>practice simulation</strong>: no real WhatsApp message is read or sent here.</p>
+    When risk patterns are detected <em>and</em> the protected person agreed in advance, a
+    <strong>real alert</strong> goes to the protector — a push notification on their device,
+    or a real SMS from your phone — with the <strong>verdict only, never the message
+    text</strong>. Delivery is shown below, so you can see whether it arrived.</p>
   <ol class="flowsteps">
     <li><span class="n">Step 1</span>The protected person forwards the suspicious message to check it.</li>
     <li><span class="n">Step 2</span>Verdict appears: risk patterns detected, or not detected — with evidence.</li>
@@ -47,12 +50,63 @@
     <span>The protected person agrees to protector alerts when risk patterns are detected.
     <span class="muted">No agreement means no alert, ever — try the simulation both ways to see.</span></span></label>
   <button id="simulateBtn" class="primary" type="button">Simulate: forward → verdict → alert protector</button>
+  <button id="sendRealBtn" class="primary" type="button">Send real alert to my protector</button>
+  <p class="muted">“Send real alert” delivers a real push / SMS alert when risk patterns are
+    detected and agreement is ticked. “Simulate” is a practice run — nothing is sent.</p>
   <div class="empty" id="familyEmpty"><strong>No simulation run yet</strong>
     Paste a message above, tick the agreement box, then run the simulation to see
     exactly what the protector would receive.</div>
   <ol class="flow" id="flow"></ol>
   <div id="mockAlert" aria-live="polite"></div>
   <p class="muted" id="familyResultLine" hidden></p>
+</section>
+
+<section class="card" aria-labelledby="deliveryTitle">
+  <h2 id="deliveryTitle">Real alert delivery</h2>
+  <p>Protector alerts go out as a <strong>push notification</strong> to every protector device
+    that enabled it, and can also go as a <strong>real SMS from your phone</strong>. Each
+    attempt is recorded below with its delivery status — queued, sent, delivered, or failed —
+    and the protector can acknowledge it.</p>
+  <div class="row">
+    <button id="pushEnableBtn" type="button">Enable push alerts on this device</button>
+    <button id="pushDisableBtn" type="button">Turn off push alerts</button>
+    <span class="muted" id="pushStatus" role="status" aria-live="polite"></span>
+  </div>
+  <p class="muted" id="pushNote">Push needs notification permission and only works on this
+    device until the protector enables it on theirs. If push is not set up on this
+    deployment, the status above will say so — the SMS button still works.</p>
+  <div class="empty" id="alertLogEmpty"><strong>No real alerts sent yet</strong>
+    Send a real alert above, or raise an SOS from the Help page — delivery appears here.</div>
+  <ul class="hist" id="alertLog"></ul>
+  <div class="row">
+    <button id="alertRefreshBtn" type="button">Refresh delivery status</button>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="contactsTitle">
+  <h2 id="contactsTitle">Protector contacts</h2>
+  <p>Who should be alerted, and how. Contacts are saved to your account when you are
+    signed in (Profile page), so they follow you to another device; otherwise they stay
+    on this device only.</p>
+  <div class="row">
+    <div class="grow"><label for="contactName">Protector name</label>
+      <input type="text" id="contactName" autocomplete="off" maxlength="60" placeholder="e.g. Priya"></div>
+    <div class="grow"><label for="contactPhone">Phone (for SMS)</label>
+      <input type="tel" id="contactPhone" autocomplete="off" maxlength="20" placeholder="+91…"></div>
+    <div class="grow"><label for="contactChannel">Alert by</label>
+      <select id="contactChannel">
+        <option value="push">Push notification</option>
+        <option value="sms">SMS from my phone</option>
+        <option value="both">Both</option>
+      </select></div>
+  </div>
+  <div class="row">
+    <button id="contactAddBtn" type="button">Add protector contact</button>
+    <span class="muted" id="contactStatus" role="status" aria-live="polite"></span>
+  </div>
+  <ul class="hist" id="contactList"></ul>
+  <div class="empty" id="contactEmpty"><strong>No protector contacts yet</strong>
+    Add at least one protector so a real alert has somewhere to go.</div>
 </section>
 
 <section class="card" aria-labelledby="codeTitle">

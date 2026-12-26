@@ -22,16 +22,20 @@ when the tab closes or when you clear it in <a href="/settings">Settings</a>.</l
 your browser; only matched / did-not-match status may accompany a check.</li>
 <li><strong>Local profile, preferences and notifications</strong> (display name, role, theme,
 text size, notification choices, on-device notification list) are stored in your browser’s
-local storage. There are no user accounts and no sign-in, so this profile exists only on
+local storage. An optional account (Profile page) stores your display name, role, protector contacts, settings and alert history on the deployment so they follow you to another device; the profile exists only on
 this device. Export or delete it any time in <a href="/settings">Settings</a>.</li>
 <li><strong>Offline shell:</strong> the service worker caches page shells and assets so guidance
 works offline. It never caches check payloads, verdicts or history; API requests are network-only.</li>
 </ul></section>
 
 <section class="card"><h2>Family alerts</h2>
-<p>The family flow in this product is a <strong>practice simulation</strong>: no real message is
-sent to a protector. The design rule it demonstrates is consent first, and an alert carrying the
-verdict only — never message text, codes or account numbers. No agreement means no alert.</p></section>
+<p>When risk patterns are detected and the protected person agreed in advance, a real
+alert can go to a protector — a push notification on their device, or a real SMS sent
+from your phone. An alert carries the verdict only — never message text, codes or
+account numbers. No agreement means no alert. A practice simulation of the same flow
+is still available on the Family page. Delivery attempts (queued / sent / delivered /
+acknowledged) are recorded so the family can see whether the alert arrived. An SOS
+carries location + time only.</p></section>
 
 <section class="card"><h2>What RakshaVaani does not do</h2>
 <ul>
