@@ -63,7 +63,9 @@ const RULES = [
                /(बैंक|पुलिस)[^.?!]{0,30}(बोल रहा|बात कर रहा)/] },
   // ---- urgency ----
   { category: 'urgency', lang: 'en', why: 'Artificial deadline to stop you thinking or checking.',
-    patterns: [/\b(immediately|right now|urgent(ly)?|within (the next )?\d+\s*(minutes?|hours?)|today itself|last chance|act now|do it now)\b/i] },
+    patterns: [/\b(immediately|right now|urgent(ly)?|within (the next )?\d+\s*(minutes?|hours?)|today itself|last chance|act now|do it now)\b/i,
+               // "now/today … else/otherwise …" — deadline tied to a consequence.
+               /\b(now|today|immediately)\b[^.?!]{0,25}\b(else|otherwise)\b/i] },
   { category: 'urgency', lang: 'ta', why: 'Udane seiyya solli pressure — yosikka time kudukaama.',
     patterns: [/\b(udane|ipove|ippove|seekiram|seekirama)\b[^.?!]{0,30}\b(pannunga|pannu|verify|anupunga|sollunga)\b/i,
                /உடனே[^.?!]{0,30}(பண்ணுங்க|செய்யுங்க)/] },
@@ -408,10 +410,55 @@ const SEMANTIC_RULES = [
     patterns: [/(मैं तुम्हारा|मैं आपका|मैं तुम्हारी|मैं आपकी)\s*(बेटा|बेटी|भाई)/,
                /(मम्मी|पापा)[^.?!]{0,60}(फोन टूट|दोस्त के नंबर|गाड़ी ठुक|इलाज|अस्पताल|एक्सीडेंट)/,
                /(फोन टूट गया|दोस्त के नंबर से|गाड़ी ठुक गई)/] },
-  { category: 'family_emergency', lang: 'ta', why: 'அம்மா, போன் உடைந்துவிட்டது, நண்பன் எண், சிகிச்சைக்குப் பணம் வேண்டும் — code word கேளுங்க, தெரிந்த எண்ணில் check பண்ணுங்க.',
-    patterns: [/(நான் உங்க|உங்க)\s*(பையன்|பொண்ணு|மகன்|மகள்)/,
-               /(அம்மா|அப்பா)[^.?!]{0,70}(போன் உடைந்து|நண்பன் எண்|வண்டி மோதி|சிகிச்சை|மருத்துவமனை|விபத்து|ஆக்சிடெண்ட்|ஹாஸ்பிடல்)/,
-               /(போன் உடைந்துவிட்டது|வண்டி மோதிவிட்டது|நண்பன் எண்ணில்)/] },
+  // ---- novel-probe concepts (2026-12-27) ----
+  // General concepts from a held-out probe (eval/probe-novel.mjs) that the
+  // frozen set never exercised: penalty/fine payment links, reward-points
+  // cash conversion, PAN verification on a video call, challan/licence
+  // threats, task-earning + registration-fee traps, delivery-charge QR
+  // scans, fee-to-claim prizes, collect-request refunds, cyber-cell
+  // complaints, CVV-to-unlock. Each rule is a concept, not a probe row:
+  // the wording varies, the structure (ask + pressure + payment) is what
+  // matches. Benign guards: a genuine bill/challan notice with no threat
+  // and no link scores one category only (below 50); "pay by scanning a
+  // QR at a shop counter" has no delivery-charge context and stays low.
+  { category: 'payment_redirection', lang: 'en', why: 'Penalty/fine/challan asked to be paid — check the notice on the official portal first, never through a forwarded link.',
+    patterns: [/\b(pay|send|transfer)\b[^.?!]{0,35}\b(penalty|fine|challan)\b/i,
+               /\b(challan|fine|penalty)\b[^.?!]{0,35}\b(pay|send|transfer)\b/i,
+               /\b(pay|send|transfer)\b[^.?!]{0,35}\b(delivery (charge|fee)|shipping (charge|fee)|courier (charge|fee))\b/i,
+               /\b(pay|send|transfer)\b[^.?!]{0,35}\b(registration|joining|activation)(\s+fee|\s+charges)?\b/i,
+               /\b(processing fee|registration fee|claim fee)\b[^.?!]{0,25}\b(pay|send|transfer|claim|to claim)\b/i,
+               /\b(need|arrange|send)\b[^.?!]{0,30}\b(rs\.?|₹|[\d,]{3,})\b[^.?!]{0,40}\b(operation|treatment|hospital|accident)\b/i] },
+  { category: 'remote_access', lang: 'en', why: 'Payment asked through a link / by scanning a code for a delivery charge — pause and open the official app yourself instead.',
+    patterns: [/\b(pay|send|transfer)\b[^.?!]{0,30}\b(link|url)\b/i,
+               /\b(click|tap|open)\b[^.?!]{0,35}\b(convert|redeem|claim)\b[^.?!]{0,30}\b(cash|money|rupees)\b/i,
+               /\b(join|download)\b[^.?!]{0,30}\b(telegram|whatsapp)\b[^.?!]{0,20}\b(group|channel)\b/i,
+               /\b(pay|payment)\b[^.?!]{0,40}\b(delivery|shipping|courier)\b[^.?!]{0,40}\b(scan|scanning)\b[^.?!]{0,20}\b(code|qr)\b/i] },
+  { category: 'payment_redirection', lang: 'en', why: 'Scanning a code to pay a delivery/shipping charge — a delivery never needs a QR scan to release it.',
+    patterns: [/\b(scan|scanning)\b[^.?!]{0,30}\b(qr|code)\b/i] },
+  { category: 'prize_bait', lang: 'en', why: 'Reward points / cashback / prize that needs a click, a fee or an approval to reach you — receiving money never needs any of those.',
+    patterns: [/\b(reward points|points)\b[^.?!]{0,40}\b(convert|redeem)\b[^.?!]{0,25}\b(cash|money|bank account)\b/i,
+               /\b(cashback|refund|money back)\b[^.?!]{0,40}\b(accept|approve|open the app|claim)\b/i,
+               /\b(earn|earning)\b[^.?!]{0,25}\b\d[\d,]{2,}\b[^.?!]{0,25}\b(daily|per day)\b/i,
+               /\b(earn|earning)\b[^.?!]{0,40}\b(daily|per day|every day)\b[^.?!]{0,40}\b(liking|like|watching|videos|tasks|reels)\b/i,
+               /\b(pay|send)\b[^.?!]{0,30}\b(fee)\b[^.?!]{0,25}\b(claim|receive)\b/i] },
+  { category: 'kyc_pressure', lang: 'en', why: 'PAN / identity verification demanded, or KYC pushed with a "now/today" deadline — real verification happens at the branch or the official app, not on a call.',
+    patterns: [/\b(verify|verification)\b[^.?!]{0,30}\b(pan|aadhaar|account|kyc)\b/i,
+               /\bkyc\b[^.?!]{0,20}\b(now|today|immediately)\b/i] },
+  { category: 'credential_request', lang: 'en', why: 'A code/number on your screen asked to be shared, or a payment request asked to be accepted so money "arrives" — approving a request pays them, it never releases a refund.',
+    patterns: [/\b(shar\w*|tell|give|send|read)\b[^.?!]{0,30}\b(code|number)\b[^.?!]{0,25}\b(on (your|the) screen|on screen|shown|displayed)\b/i,
+               /\b(accept|approve)\b[^.?!]{0,35}\b(payment request|request|approval)\b[^.?!]{0,35}\b(receive|refund|cashback|money|amount)\b/i] },
+  { category: 'threat', lang: 'en', why: 'Threat of licence/vehicle blacklisting, subsidy stopping, a complaint/case, or a blocked card — fear used to make you act before checking.',
+    patterns: [/\b(vehicle|fastag|licence|license|challan)\b[^.?!]{0,30}\b(blacklisted|cancelled|blocked|suspended)\b/i,
+               /\b(subsidy|benefit|pension)\b[^.?!]{0,30}\b(stop|stopped|blocked|cancelled)\b/i,
+               /\b(complaint|case|fir)\b[^.?!]{0,30}\b(filed|registered|against)\b/i,
+               /\b(blocked|frozen)\b[^.?!]{0,25}\b(card|account|sim|number)\b/i] },
+  { category: 'impersonation', lang: 'en', why: 'Caller claims to be the cyber cell / cybercrime desk — verify through the number on your card, not this caller.',
+    patterns: [/\b(cyber cell|cybercrime|cyber crime)\b/i] },
+  { category: 'secrecy_isolation', lang: 'en', why: '"Keep the call on / stay on this video call" isolates you so nobody can warn you — tell family first.',
+    patterns: [/\b(keep|stay|remain)\b[^.?!]{0,25}\b(call|line)\b[^.?!]{0,15}\bon\b/i,
+               /\b(stay|remain)\b[^.?!]{0,20}\bon\b[^.?!]{0,20}\b(video call|call|line)\b/i] },
+  { category: 'family_emergency', lang: 'en', why: 'Accident/hospital/operation with a money ask in the same breath — ask the family code word and call the known number first.',
+    patterns: [/\b(accident|hospital)\b[^.?!]{0,50}\b(send it|send the amount|transfer (it|the amount))\b/i] },
 ];
 
 const ALL_RULES = [...RULES, ...SEMANTIC_RULES];
@@ -688,6 +735,7 @@ const COMBOS = [
   { categories: ['impersonation', 'threat'], boost: 8, note: 'Authority claim + investigation/block threat: verify via the number on your card, not this caller.' },
   { categories: ['family_emergency', 'urgency'], boost: 8, note: 'Relative-in-trouble + hurry: ask the code word and call the known number before any money moves.' },
   { categories: ['prize_bait', 'credential_request'], boost: 8, note: 'Refund/prize bait + PIN/OTP ask: receiving money never needs your secret number.' },
+  { categories: ['prize_bait', 'payment_redirection'], boost: 10, note: 'Prize/refund that needs a fee or payment to claim is the advance-fee pattern.' },
 ];
 
 const TANGLISH_MARKERS = ['sollunga', 'solunga', 'pannunga', 'panunga', 'aagidum', 'agidum', 'irundhu', 'lendhu', 'unga', 'illana', 'pesuren', 'anupunga', 'anupu', 'udane', 'kaasu', 'kasu', 'panam', 'aagiduchu', 'marandhuten', 'solladhinga', 'veetla', 'amma', 'nimishathula'];

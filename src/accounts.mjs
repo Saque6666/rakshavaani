@@ -70,16 +70,23 @@ export function sanitiseAccountData(data) {
 }
 
 export class AccountStore {
-  constructor(file, { now = () => Date.now() } = {}) {
+  constructor(file, { now = () => Date.now(), backend = null } = {}) {
     this.file = file;
     this.now = now;
+    this.backend = backend;
     this.memory = { accounts: {}, sessions: {} };
-    this.storage = 'file';
+    this.storage = backend ? 'blob' : 'file';
     this.loginAttempts = new Map(); // accountId -> [timestamps]
   }
 
   async #load() {
     if (this.storage === 'memory') return this.memory;
+    if (this.backend) {
+      try {
+        const data = await this.backend.load('accounts');
+        return { accounts: data?.accounts ?? {}, sessions: data?.sessions ?? {} };
+      } catch { this.storage = 'memory'; return this.memory; }
+    }
     try {
       const raw = await readFile(this.file, 'utf8');
       const data = JSON.parse(raw || '{}');
@@ -91,6 +98,10 @@ export class AccountStore {
   }
 
   async #save(data) {
+    if (this.backend) {
+      try { await this.backend.save('accounts', data); this.storage = 'blob'; return; }
+      catch { this.memory = data; this.storage = 'memory'; return; }
+    }
     try {
       await mkdir(dirname(this.file), { recursive: true });
       await writeFile(this.file, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });

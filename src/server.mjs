@@ -42,6 +42,7 @@ import { AlertStore, SubscriptionStore, alertText, deliverAlert, sendSmsWebhook 
 import { validSubscription, vapidKeysFromEnv } from './push.mjs';
 import { makeSos, validLocation, SosLog } from './sos.mjs';
 import { AccountStore } from './accounts.mjs';
+import { blobBackendFromEnv, blobConfigFromEnv } from './blob-store.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(here, '..', 'public');
@@ -152,16 +153,24 @@ const KNOWN_ROUTES = {
   '/api/account/data': ['GET', 'PUT'], '/api/account/alerts': ['GET'],
   '/api/account': ['DELETE'],
 };
-export const VERSION = '4.2.0';
+export const VERSION = '4.3.0';
 export const PORT = Number(process.env.PORT || 4174);
 export const HOST = process.env.HOST || '127.0.0.1'; // localhost by default
+// Persistent storage (4.3.0): a Vercel Blob store when configured — see
+// src/blob-store.mjs. Without BLOB_READ_WRITE_TOKEN (or OIDC via a
+// connected store) the stores keep their file/memory behaviour and
+// /api/session reports the real backend, so nobody mistakes ephemeral
+// memory for persistence.
+export const blobConfig = blobConfigFromEnv();
+export const blobBackend = blobBackendFromEnv();
 export const history = new HistoryLog(
   process.env.RAKSHAVAANI_HISTORY || join(here, '..', 'data', 'history.jsonl'),
+  { backend: blobBackend },
 );
-export const alerts = new AlertStore(process.env.RAKSHAVAANI_ALERTS || join(here, '..', 'data', 'alerts.json'));
-export const subscriptions = new SubscriptionStore(process.env.RAKSHAVAANI_PUSH_SUBSCRIPTIONS || join(here, '..', 'data', 'push-subscriptions.json'));
-export const sosLog = new SosLog(process.env.RAKSHAVAANI_SOS || join(here, '..', 'data', 'sos.jsonl'));
-export const accounts = new AccountStore(process.env.RAKSHAVAANI_ACCOUNTS || join(here, '..', 'data', 'accounts.json'));
+export const alerts = new AlertStore(process.env.RAKSHAVAANI_ALERTS || join(here, '..', 'data', 'alerts.json'), { backend: blobBackend });
+export const subscriptions = new SubscriptionStore(process.env.RAKSHAVAANI_PUSH_SUBSCRIPTIONS || join(here, '..', 'data', 'push-subscriptions.json'), { backend: blobBackend });
+export const sosLog = new SosLog(process.env.RAKSHAVAANI_SOS || join(here, '..', 'data', 'sos.jsonl'), { backend: blobBackend });
+export const accounts = new AccountStore(process.env.RAKSHAVAANI_ACCOUNTS || join(here, '..', 'data', 'accounts.json'), { backend: blobBackend });
 // Aliases used by the Round 3 route handlers below.
 const alertStore = alerts;
 const subscriptionStore = subscriptions;
@@ -346,6 +355,19 @@ export function createAppServer({
           pushConfigured: Boolean(vapidKeysFromEnv()),
           alertStorage: alertStore.storage,
           accountStorage: accountStore.storage,
+          historyStorage: historyLog.storage,
+          sosStorage: sosLogStore.storage,
+          subscriptionStorage: subscriptionStore.storage,
+          // Persistent-storage truth: 'blob' only when a Blob backend is
+          // actually configured; 'local' means files on disk locally and
+          // per-instance memory on serverless (ephemeral).
+          storageBackend: blobBackend ? 'blob' : 'local',
+          blob: {
+            configured: Boolean(blobBackend),
+            storeKnown: Boolean(blobConfig?.storeId),
+            storeConnected: Boolean(blobConfig?.configured),
+            auth: blobConfig ? blobConfig.kind : null,
+          },
         });
       } else if (req.method === 'GET' && path === '/api/samples') {
         json(res, 200, { samples: SAMPLES });

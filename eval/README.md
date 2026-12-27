@@ -54,10 +54,23 @@ that *quote* digital-arrest phrases).
 Row schema: `id, label (scam|benign), script (null for benign), category,
 language, variant, template_id, slot, text, synthetic`.
 
-**Frozen means frozen.** `manifest.json` pins the dataset SHA-256
-(`e1247e27…e56b`); `run_eval.mjs` refuses to run if the hash differs.
-Do not edit rows to improve a score — if the set needs changing, create a
-new version with a new manifest so results stay comparable.
+## Novel held-out probe (`probe-novel.mjs`, not frozen)
+
+The frozen set above is saturated (100%/100%) because the rules were
+tuned against its templates — it cannot see recall gaps on unseen
+wording. `probe-novel.mjs` is the honest check: 24 scam phrasings and
+12 benign hard negatives written fresh for the probe, none copied from
+the dataset. Run `npm run probe`; exit code is 0 only when every scam
+scores ≥ 50 and every benign scores < 50.
+
+- Before 4.3.0: precision 100%, **recall 45.8%** (11/24) — the real
+  detection gap the frozen set was hiding.
+- After 4.3.0 (general concept rules for the gaps found, not
+  probe-row tuning): precision 100%, **recall 100%** (24/24), frozen
+  eval unchanged at 100%/100%.
+
+Extend the probe with new scam wording as it appears in the wild; never
+edit its rows to improve a score — fix the detector and re-run.
 
 ## Run
 

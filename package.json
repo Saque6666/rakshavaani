@@ -7,9 +7,11 @@
   "private": true,
   "scripts": {
     "demo": "node src/demo.mjs",
+    "eval": "node eval/run_eval.mjs",
+    "probe": "node eval/probe-novel.mjs",
     "start": "node src/server.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "type": "module",
-  "version": "4.2.0"
+  "version": "4.3.0"
 }

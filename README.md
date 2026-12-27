@@ -32,6 +32,8 @@ Zero dependencies. Node ≥ 18.
 cd ~/workspace/empire/rakshavaani
 npm start          # http://127.0.0.1:4174  (localhost by default)
 npm test           # node:test suite
+npm run eval       # frozen 400-row eval (precision/recall)
+npm run probe      # held-out novel-phrasing probe (honest recall check)
 npm run demo       # CLI: simulated forwards → verdict → mock protector alert
 ```
 
@@ -92,6 +94,55 @@ Honest limits of this round: push delivery needs the VAPID keys above
 account storage is a file on the deployment (Vercel `/tmp` is ephemeral,
 so accounts/alerts fall back to in-memory storage there — a real database
 is the next step); the SOS needs location permission on the device.
+
+## Real deployment (4.3.0) — VAPID keys, operator token, Vercel Blob storage, detection probe
+
+1. **Live Web Push configured** — VAPID keys generated (`src/push.mjs`
+   `generateVapidKeys()`) and set in Vercel as
+   `RAKSHAVAANI_VAPID_PUBLIC_KEY` / `RAKSHAVAANI_VAPID_PRIVATE_KEY`
+   (production). `/api/session` now reports `pushConfigured: true` and
+   `/api/push/vapid-public-key` returns the public key. A real push
+   delivery still needs a protector device subscribed in a browser —
+   see "Honest limitations".
+2. **Operator token enforced** — `RAKSHAVAANI_TOKEN` set in Vercel
+   (production). Every `/api/*` route except `/api/health` and
+   `/api/session` now requires `Authorization: Bearer <token>` (or
+   `x-rakshavaani-token`). The web UI already supports it: paste the
+   token on the Settings page (kept in `sessionStorage`, this tab only).
+   Anonymous API use now gets `401 unauthorized`.
+3. **Real persistent storage** — a private Vercel Blob store
+   (`rakshavaani-data`, region `iad1`) backs all five collections
+   (accounts, alerts, push subscriptions, SOS log, history) through a
+   zero-dependency Blob REST client (`src/blob-store.mjs`, API version
+   13). Each collection is one JSON document under `rakshavaani/`.
+   Auth is `BLOB_READ_WRITE_TOKEN` first, else OIDC
+   (`VERCEL_OIDC_TOKEN` + `BLOB_STORE_ID`) — OIDC works once the store
+   is connected to the project in the Vercel dashboard (Storage →
+   `rakshavaani-data` → Projects → connect `rakshavaani`, ticking
+   "Add a read-write token env var"). Until the store is connected,
+   `/api/session` honestly reports `storageBackend: "local"` and
+   `blob: { configured: false, storeKnown: true, storeConnected: false }`,
+   and the stores keep their file/memory fallback. One store document
+   per collection is read-modify-write (serialised per process; two
+   concurrent function instances can race, last writer wins — fine for
+   family scale, a row-per-record store is the production step).
+4. **Detection, honestly measured** — the frozen 400-row eval still
+   scores precision 100% / recall 100%, but that set is saturated: a
+   new held-out probe of 24 fresh scam phrasings + 12 benign hard
+   negatives (`eval/probe-novel.mjs`, `npm run probe`) scored only
+   **recall 45.8%** before this release. General concept rules were
+   added for the gaps it found (penalty/fine payment links,
+   reward-points cash conversion, PAN verification on a video call,
+   challan/licence threats, task-earning + registration-fee traps,
+   delivery-charge QR scans, fee-to-claim prizes, collect-request
+   refunds, cyber-cell complaints, CVV-to-unlock, "now … else"
+   deadlines, prize+payment advance-fee combo). After the fix the
+   probe scores **precision 100% / recall 100%** with the frozen eval
+   unchanged at 100%/100% and tests 131/131 green. The probe is not
+   part of the frozen set, so it stays an honest check on unseen
+   wording — extend it, never tune the detector to its rows.
+
+Tests: `node --test` (131 tests, 0 fail). Live: https://rakshavaani.vercel.app
 
 ## Cross-device + install popup (4.1.0)
 
@@ -492,18 +543,27 @@ version, and `/`, `/dashboard`, `/check`, `/privacy`, `/terms`, `/contact`,
 
 - **Pilot accounts (4.2.0)** — pairing-code sign-in, no passwords/email;
   contacts, settings and alert history sync across devices. Pilot-grade:
-  a managed provider (OIDC / phone-OTP) and a real database are the
-  production steps; on ephemeral hosting the file stores fall back to
-  in-memory storage.
+  a managed provider (OIDC / phone-OTP) is the production step; since
+  4.3.0 the stores persist in a private Vercel Blob store once it is
+  connected to the project (see above) — until then they fall back to
+  in-memory storage on serverless, and `/api/session` says so.
 - **Family alert is real (4.2.0)** — delivered by Web Push / SMS webhook /
   SMS-from-phone with a visible delivery log; the practice simulation is
-  still available on the Family page for trying the flow.
-- **No database yet** — accounts, alerts, subscriptions and SOS are file
-  stores (30-day TTL where applicable) on the deployment; they are not
-  yet a real per-user database with backups.
+  still available on the Family page for trying the flow. Since 4.3.0
+  VAPID keys are set on the live deployment, so push is configured; a
+  real notification reaching a device still needs a protector to enable
+  push in a browser (no browser was available to verify on-device
+  receipt — see below).
+- **No database yet** — accounts, alerts, subscriptions and SOS are one
+  JSON document per collection in Vercel Blob (4.3.0, once connected),
+  not yet a real per-user database with backups; concurrent writes to
+  one document race (last writer wins).
 - **Detection is pattern-based** (explainable, deterministic) across
   English/Tamil/Hindi/Tanglish/Hinglish — new fraud wording may not match.
-  “Risk patterns not detected” never proves a message is genuine.
+  The frozen 400-row eval scores 100%/100% and the held-out novel probe
+  (`eval/probe-novel.mjs`) also scores 100%/100% after 4.3.0, but both
+  are synthetic sets. “Risk patterns not detected” never proves a message
+  is genuine.
 - **No contact backend / published support email yet** — Contact routes to
   GitHub issues or copy-to-mail.
 

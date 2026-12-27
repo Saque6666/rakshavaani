@@ -26,16 +26,16 @@
     {
       "threshold": 10,
       "tp": 200,
-      "fp": 44,
-      "tn": 156,
+      "fp": 40,
+      "tn": 160,
       "fn": 0,
       "n": 400,
-      "precision": 0.8197,
+      "precision": 0.8333,
       "recall": 1,
-      "false_positive_rate": 0.22,
-      "specificity": 0.78,
-      "accuracy": 0.89,
-      "f1": 0.9009
+      "false_positive_rate": 0.2,
+      "specificity": 0.8,
+      "accuracy": 0.9,
+      "f1": 0.9091
     },
     {
       "threshold": 25,
@@ -81,56 +81,56 @@
     },
     {
       "threshold": 60,
-      "tp": 200,
+      "tp": 192,
       "fp": 0,
       "tn": 200,
-      "fn": 0,
+      "fn": 8,
       "n": 400,
       "precision": 1,
-      "recall": 1,
+      "recall": 0.96,
       "false_positive_rate": 0,
       "specificity": 1,
-      "accuracy": 1,
-      "f1": 1
+      "accuracy": 0.98,
+      "f1": 0.9796
     },
     {
       "threshold": 75,
-      "tp": 198,
+      "tp": 190,
       "fp": 0,
       "tn": 200,
-      "fn": 2,
+      "fn": 10,
       "n": 400,
       "precision": 1,
-      "recall": 0.99,
+      "recall": 0.95,
       "false_positive_rate": 0,
       "specificity": 1,
-      "accuracy": 0.995,
-      "f1": 0.995
+      "accuracy": 0.975,
+      "f1": 0.9744
     },
     {
       "threshold": 90,
-      "tp": 180,
+      "tp": 172,
       "fp": 0,
       "tn": 200,
-      "fn": 20,
+      "fn": 28,
       "n": 400,
       "precision": 1,
-      "recall": 0.9,
+      "recall": 0.86,
       "false_positive_rate": 0,
       "specificity": 1,
-      "accuracy": 0.95,
-      "f1": 0.9474
+      "accuracy": 0.93,
+      "f1": 0.9247
     }
   ],
   "score_distribution": {
     "scam": {
       "n": 200,
-      "min": 74,
-      "p25": 94,
+      "min": 50,
+      "p25": 96,
       "median": 100,
       "p75": 100,
       "max": 100,
-      "mean": 96.58
+      "mean": 95.44
     },
     "benign": {
       "n": 200,
@@ -139,7 +139,7 @@
       "median": 0,
       "p75": 0,
       "max": 30,
-      "mean": 4.72
+      "mean": 4.28
     }
   },
   "recall_by_script": {

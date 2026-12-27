@@ -17,10 +17,17 @@ import { redactSensitive } from './privacy.mjs';
 export const HISTORY_TTL_DAYS = 30;
 
 export class HistoryLog {
-  constructor(file, { ttlDays = HISTORY_TTL_DAYS, now = () => new Date() } = {}) {
+  constructor(file, { ttlDays = HISTORY_TTL_DAYS, now = () => new Date(), backend = null } = {}) {
     this.file = file;
     this.ttlMs = ttlDays * 24 * 60 * 60 * 1000;
     this.now = now;
+    // Blob mode stores the same entries as one JSON array document
+    // ('history') instead of JSONL; the metadata-only + expiry rules are
+    // unchanged. A backend failure falls back to memory, never to losing
+    // the caller's explicit save.
+    this.backend = backend;
+    this.memory = [];
+    this.storage = backend ? 'blob' : 'file';
   }
 
   #isLive(entry, nowMs) {
@@ -31,6 +38,10 @@ export class HistoryLog {
   }
 
   async #readAll() {
+    if (this.backend) {
+      try { return (await this.backend.load('history')) ?? []; }
+      catch { this.storage = 'memory'; return this.memory; }
+    }
     let raw;
     try {
       raw = await readFile(this.file, 'utf8');
@@ -47,6 +58,10 @@ export class HistoryLog {
   }
 
   async #writeAll(entries) {
+    if (this.backend) {
+      try { await this.backend.save('history', entries); this.storage = 'blob'; return; }
+      catch { this.memory = entries; this.storage = 'memory'; return; }
+    }
     await mkdir(dirname(this.file), { recursive: true });
     await writeFile(this.file, entries.map((e) => JSON.stringify(e)).join('\n') + (entries.length ? '\n' : ''),
       { encoding: 'utf8', mode: 0o600 });

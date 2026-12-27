@@ -10,11 +10,29 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
-/** Server-side SOS log (JSONL, metadata only — location + time, no message text). */
+/** Server-side SOS log (JSONL, metadata only — location + time, no message text).
+ *  Pass { backend } for Vercel Blob persistence ('sos' JSON array doc). */
 export class SosLog {
-  constructor(file) { this.file = file; this.memory = []; this.storage = 'file'; }
+  constructor(file, { backend = null } = {}) {
+    this.file = file;
+    this.backend = backend;
+    this.memory = [];
+    this.storage = backend ? 'blob' : 'file';
+  }
 
   async append(record) {
+    if (this.backend) {
+      try {
+        const all = (await this.backend.load('sos')) ?? [];
+        all.push(record);
+        await this.backend.save('sos', all);
+        this.storage = 'blob';
+      } catch {
+        this.memory.push(record);
+        this.storage = 'memory';
+      }
+      return record;
+    }
     try {
       await mkdir(dirname(this.file), { recursive: true });
       await appendFile(this.file, JSON.stringify(record) + '\n', { encoding: 'utf8', mode: 0o600 });
@@ -28,11 +46,16 @@ export class SosLog {
 
   async list(limit = 50) {
     let all = this.memory;
-    try {
-      const raw = await readFile(this.file, 'utf8');
-      all = raw.split('\n').filter(Boolean).map((l) => JSON.parse(l));
-    } catch (err) {
-      if (err.code !== 'ENOENT') all = this.memory;
+    if (this.backend) {
+      try { all = (await this.backend.load('sos')) ?? []; }
+      catch { this.storage = 'memory'; all = this.memory; }
+    } else {
+      try {
+        const raw = await readFile(this.file, 'utf8');
+        all = raw.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+      } catch (err) {
+        if (err.code !== 'ENOENT') all = this.memory;
+      }
     }
     return all.slice(-Math.max(0, limit)).reverse();
   }

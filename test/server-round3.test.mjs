@@ -33,9 +33,9 @@ const accountHeader = (token) => ({ 'x-rakshavaani-account': token });
 
 const SCAM = 'Sir, bank la irundhu pesuren. Account block aagidum, udane KYC update pannunga. OTP sollunga.';
 
-test('health is 4.2.0; session reports accounts available', async () => {
+test('health is 4.3.0; session reports accounts available', async () => {
   const health = await (await get('/api/health')).json();
-  assert.equal(health.version, '4.2.0');
+  assert.equal(health.version, '4.3.0');
   const session = await (await get('/api/session')).json();
   assert.equal(session.accountsAvailable, true);
   assert.equal(session.account, null);

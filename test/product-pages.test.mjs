@@ -55,7 +55,7 @@ test('brand shell: logo, bell, avatar menu, footer, copyright on every page', as
     for (const href of ['/privacy', '/terms', '/contact', '/about', '/profile', '/notifications']) {
       assert.ok(html.includes(`href="${href}"`), `${route} footer/sidebar ${href}`);
     }
-    assert.match(html, /v4\.2\.0/, route);
+    assert.match(html, /v4.3.0/, route);
     assert.doesNotMatch(html, /Mohammed Saque N|Founded by|Founder/, route);
   }
   const [, icon] = await get('/icon.svg');
@@ -96,5 +96,5 @@ test('no fake social proof or accounts anywhere in product pages', async () => {
   assert.match(profile, /Create my account/);
   assert.match(profile, /account ID \+ pairing code/);
   const health = await (await fetch(base + '/api/health')).json();
-  assert.equal(health.version, '4.2.0');
+  assert.equal(health.version, '4.3.0');
 });

@@ -27,16 +27,25 @@ export function alertText({ analysis, protectedLabel = 'your family member' }) {
     + `or sharing any OTP/PIN. If money already left, call 1930 immediately.`);
 }
 
-/** File-backed alert log with an in-memory fallback (ephemeral hosts). */
+/** File-backed alert log with an in-memory fallback (ephemeral hosts).
+ *  Pass { backend } (a BlobDocBackend) to persist in Vercel Blob instead:
+ *  the collection is stored as one JSON document ('alerts') and
+ *  `storage` reports 'blob'. A backend failure falls back to memory
+ *  rather than failing the alert. */
 export class AlertStore {
-  constructor(file, { now = () => new Date() } = {}) {
+  constructor(file, { now = () => new Date(), backend = null } = {}) {
     this.file = file;
     this.now = now;
+    this.backend = backend;
     this.memory = [];
-    this.storage = 'file';
+    this.storage = backend ? 'blob' : 'file';
   }
 
   async #readAll() {
+    if (this.backend) {
+      try { return (await this.backend.load('alerts')) ?? []; }
+      catch { this.storage = 'memory'; return this.memory; }
+    }
     try {
       const raw = await readFile(this.file, 'utf8');
       return JSON.parse(raw || '[]');
@@ -47,6 +56,10 @@ export class AlertStore {
   }
 
   async #writeAll(records) {
+    if (this.backend) {
+      try { await this.backend.save('alerts', records); this.storage = 'blob'; return; }
+      catch { this.memory = records; this.storage = 'memory'; return; }
+    }
     try {
       await mkdir(dirname(this.file), { recursive: true });
       await writeFile(this.file, JSON.stringify(records, null, 2), { encoding: 'utf8', mode: 0o600 });
@@ -133,16 +146,22 @@ export class AlertStore {
   }
 }
 
-/** Push-subscription store (file + in-memory fallback, same pattern). */
+/** Push-subscription store (file + in-memory fallback, same pattern).
+ *  Pass { backend } for Vercel Blob persistence ('push-subscriptions'). */
 export class SubscriptionStore {
-  constructor(file) {
+  constructor(file, { backend = null } = {}) {
     this.file = file;
+    this.backend = backend;
     this.memory = [];
-    this.storage = 'file';
+    this.storage = backend ? 'blob' : 'file';
   }
 
   async #load() {
     if (this.storage === 'memory') return this.memory;
+    if (this.backend) {
+      try { return (await this.backend.load('push-subscriptions')) ?? []; }
+      catch { this.storage = 'memory'; return this.memory; }
+    }
     try {
       const raw = await readFile(this.file, 'utf8');
       return JSON.parse(raw || '[]');
@@ -153,6 +172,10 @@ export class SubscriptionStore {
   }
 
   async #save(list) {
+    if (this.backend) {
+      try { await this.backend.save('push-subscriptions', list); this.storage = 'blob'; return; }
+      catch { this.memory = list; this.storage = 'memory'; return; }
+    }
     try {
       await mkdir(dirname(this.file), { recursive: true });
       await writeFile(this.file, JSON.stringify(list, null, 2), { encoding: 'utf8', mode: 0o600 });

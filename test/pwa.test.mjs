@@ -22,11 +22,11 @@ before(async () => {
 });
 after(() => server.close());
 
-test('version bumped consistently to 4.2.0', async () => {
-  assert.equal(VERSION, '4.2.0');
+test('version bumped consistently to 4.3.0', async () => {
+  assert.equal(VERSION, '4.3.0');
   assert.equal(pkg.version, VERSION);
   const health = await (await fetch(base + '/api/health')).json();
-  assert.equal(health.version, '4.2.0');
+  assert.equal(health.version, '4.3.0');
 });
 
 test('manifest: installable, icons, shortcuts, share target', async () => {
